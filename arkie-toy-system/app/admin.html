@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阿奇玩具 · 后台管理</title>
+<style>
+:root{
+  --bg:#0a0e16;--bg2:#101724;--card:#141d2c;--line:rgba(255,255,255,.08);
+  --txt:#e8eef7;--txt2:#8496ad;--orange:#ff8a3d;--green:#35d68a;--cyan:#3fd8f0;--red:#f5566e;--yellow:#ffc53d;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--txt);line-height:1.6;font-size:14px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+
+/* 顶栏 */
+.top{background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+.top-in{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-weight:800;font-size:16px;display:flex;align-items:center;gap:9px}
+.logo i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--orange),var(--cyan));display:block}
+.top-right{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--txt2)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px}
+
+/* 卡片 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:22px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.stat .k{font-size:12.5px;color:var(--txt2);margin-bottom:8px}
+.stat .v{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.stat .v.o{color:var(--orange)} .stat .v.g{color:var(--green)} .stat .v.c{color:var(--cyan)}
+
+/* 工具条 */
+.bar{display:flex;gap:10px;align-items:center;margin:22px 0 14px;flex-wrap:wrap}
+.bar h2{font-size:17px;font-weight:800;margin-right:auto}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:9px;
+  padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
+.btn-p{background:linear-gradient(135deg,var(--orange),#ff6b1a);color:#1a0d00}
+.btn-p:hover{filter:brightness(1.1)}
+.btn-l{background:transparent;border:1px solid rgba(255,255,255,.18);color:var(--txt)}
+.btn-l:hover{background:rgba(255,255,255,.06)}
+.btn-s{padding:6px 12px;font-size:12px}
+.btn-g{background:rgba(53,214,138,.15);border:1px solid rgba(53,214,138,.35);color:var(--green)}
+.btn-danger{background:rgba(245,86,110,.12);border:1px solid rgba(245,86,110,.3);color:var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* 标签页 */
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tab{padding:11px 18px;font-size:13.5px;font-weight:700;color:var(--txt2);cursor:pointer;
+  border-bottom:2px solid transparent;transition:.15s}
+.tab.active{color:var(--orange);border-bottom-color:var(--orange)}
+.tab:hover{color:var(--txt)}
+
+/* 表格 */
+.tbl-wrap{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:12px 14px;color:var(--txt2);font-weight:600;font-size:12px;
+  border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.mono{font-family:ui-monospace,monospace;font-size:12px;color:var(--cyan)}
+.mut{color:var(--txt2);font-size:12.5px}
+.empty{text-align:center;padding:48px 20px;color:var(--txt2)}
+
+/* 状态徽标 */
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.b-wait{background:rgba(255,197,61,.14);color:var(--yellow)}
+.b-ok{background:rgba(63,216,240,.14);color:var(--cyan)}
+.b-ship{background:rgba(255,138,61,.14);color:var(--orange)}
+.b-done{background:rgba(53,214,138,.14);color:var(--green)}
+
+/* 面板 */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:18px}
+.panel h3{font-size:15px;font-weight:800;margin-bottom:14px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.row label{font-size:13px;color:var(--txt2);min-width:110px}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;
+  padding:9px 12px;color:var(--txt);font-family:inherit;font-size:13.5px}
+input:focus,select:focus{outline:none;border-color:var(--orange)}
+input{flex:1;min-width:150px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,120%);
+  background:var(--card);border:1px solid rgba(255,255,255,.18);border-radius:10px;
+  padding:12px 20px;font-size:13.5px;z-index:200;transition:transform .25s;box-shadow:0 10px 36px rgba(0,0,0,.5)}
+.toast.show{transform:translate(-50%,0)}
+
+.hide{display:none !important}
+@media(max-width:700px){
+  .stat .v{font-size:21px}
+  th,td{padding:10px 10px}
+  .tbl-wrap{overflow-x:auto}
+  table{min-width:700px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div class="logo"><i></i>阿奇玩具 · 管理后台</div>
+    <div class="top-right">
+      <span><span class="dot"></span><span id="health">检查中</span></span>
+      <button class="btn btn-l btn-s" onclick="loadAll()">刷新</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- 统计 -->
+  <div class="stats" id="stats">
+    <div class="stat"><div class="k">总订单</div><div class="v" id="sOrders">-</div></div>
+    <div class="stat"><div class="k">待核对</div><div class="v o" id="sPending">-</div></div>
+    <div class="stat"><div class="k">已确认到账</div><div class="v c" id="sVerified">-</div></div>
+    <div class="stat"><div class="k">已发货</div><div class="v g" id="sShipped">-</div></div>
+    <div class="stat"><div class="k">累计入金 ARK</div><div class="v" id="sTotal">-</div></div>
+    <div class="stat"><div class="k">已质押 ARK</div><div class="v g" id="sStaked">-</div></div>
+  </div>
+
+  <!-- 标签 -->
+  <div class="tabs">
+    <div class="tab active" data-tab="orders">订单</div>
+    <div class="tab" data-tab="stakes">质押记录</div>
+    <div class="tab" data-tab="payouts">返还 / 分润</div>
+    <div class="tab" data-tab="tools">操作工具</div>
+  </div>
+
+  <!-- ═══ 订单 ═══ -->
+  <section id="tab-orders">
+    <div class="bar">
+      <h2>订单列表</h2>
+      <select id="filterStatus" onchange="renderOrders()">
+        <option value="">全部状态</option>
+        <option>待核对到账</option>
+        <option>已确认到账</option>
+        <option>已发货</option>
+        <option>已完成</option>
+      </select>
+      <button class="btn btn-p" onclick="verifyAll()">批量核对到账</button>
+      <button class="btn btn-l" onclick="exportCsv()">导出工厂 CSV</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>订单号</th><th>钱包</th><th>收件人</th><th>电话</th><th>地址</th>
+            <th>成本/质押</th><th>状态</th><th>快递号</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="ordersBody"><tr><td colspan="9" class="empty">加载中…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══ 质押记录 ═══ -->
+  <section id="tab-stakes" class="hide">
+    <div class="panel">
+      <h3>录入质押记录（人工质押后填写）</h3>
+      <div class="row">
+        <label>质押金额 ARK</label>
+        <input type="number" id="stkAmount" placeholder="例如 8.04" step="0.000001">
+        <label>交易哈希</label>
+        <input type="text" id="stkTx" placeholder="0x...（选填）">
+      </div>
+      <div class="row">
+        <label>备注</label>
+        <input type="text" id="stkNote" placeholder="例如：第一笔人工质押">
+        <button class="btn btn-p" onclick="addStake()">录入</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>质押 ARK</th><th>交易哈希</th><th>备注</th><th>时间</th></tr></thead>
+        <tbody id="stakesBody"><tr><td colspan="5" class="empty">加载中…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══ 返还 / 分润 ═══ -->
+  <section id="tab-payouts" class="hide">
+    <div class="panel">
+      <h3>返还引擎</h3>
+      <p class="mut" style="margin-bottom:14px">
+        根据质押收益，按月生成返还清单。执行前请人工确认金额。
+      </p>
+      <div class="row">
+        <label>每期返还 ARK</label>
+        <input type="number" id="payPerPeriod" value="1" step="0.01">
+        <button class="btn btn-p" onclick="genPayout()">生成本期返还清单</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>4 人分润</h3>
+      <p class="mut" style="margin-bottom:14px">
+        按设定比例把利润分给 4 位合伙人。
+      </p>
+      <div class="row">
+        <label>本次分润总额 ARK</label>
+        <input type="number" id="profitTotal" placeholder="例如 10" step="0.0001">
+        <button class="btn btn-p" onclick="calcProfit()">计算分润</button>
+      </div>
+      <div id="profitResult"></div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>类型</th><th>对象</th><th>金额 ARK</th><th>状态</th><th>时间</th></tr></thead>
+        <tbody id="payoutsBody"><tr><td colspan="5" class="empty">暂无记录</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══ 操作工具 ═══ -->
+  <section id="tab-tools" class="hide">
+    <div class="panel">
+      <h3>实时数据</h3>
+      <div class="row"><label>ARK 价格</label><input type="text" id="tPrice" readonly></div>
+      <div class="row"><label>人民币汇率</label><input type="text" id="tRate" readonly></div>
+      <div class="row"><label>成本收盘 ARK</label><input type="text" id="tCost" readonly></div>
+      <div class="row"><label>质押金库 ARK</label><input type="text" id="tStake" readonly></div>
+      <button class="btn btn-l btn-s" onclick="loadPrice()">刷新价格</button>
+    </div>
+    <div class="panel">
+      <h3>导出</h3>
+      <div class="row">
+        <button class="btn btn-l" onclick="exportCsv()">工厂订单 CSV</button>
+        <button class="btn btn-l" onclick="exportJson()">全部数据 JSON</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = location.origin.replace(/:\d+$/, ':10500');
+
+const $ = (id) => document.getElementById(id);
+let ORDERS = [], STAKES = [], PAYOUTS = [];
+const PARTNERS = [
+  { name: '合伙人 A', share: 0.25 },
+  { name: '合伙人 B', share: 0.25 },
+  { name: '合伙人 C', share: 0.25 },
+  { name: '合伙人 D', share: 0.25 }
+];
+
+function toast(m, ms = 2400) {
+  const el = $('toast');
+  el.textContent = m; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+async function api(path, opts) {
+  const r = await fetch(API + path, opts);
+  return r.json();
+}
+
+/* ── 统计 ── */
+async function loadStats() {
+  try {
+    const d = await api('/api/stats');
+    $('sOrders').textContent = d.orders;
+    $('sPending').textContent = d.pending;
+    $('sVerified').textContent = d.verified;
+    $('sShipped').textContent = d.shipped;
+    $('sTotal').textContent = (d.totalArkIn || 0).toFixed(2);
+    $('sStaked').textContent = (d.totalStakedArk || 0).toFixed(2);
+  } catch (e) { toast('统计加载失败'); }
+}
+
+/* ── 订单 ── */
+async function loadOrders() {
+  try {
+    const d = await api('/api/orders');
+    ORDERS = d.orders || [];
+    renderOrders();
+  } catch (e) { toast('订单加载失败'); }
+}
+
+function badge(s) {
+  if (s === '待核对到账') return 'b-wait';
+  if (s === '已确认到账') return 'b-ok';
+  if (s === '已发货') return 'b-ship';
+  if (s === '已完成') return 'b-done';
+  return 'b-wait';
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+function renderOrders() {
+  const f = $('filterStatus').value;
+  const list = f ? ORDERS.filter(o => o.status === f) : ORDERS;
+  const tb = $('ordersBody');
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="9" class="empty">暂无订单</td></tr>';
+    return;
+  }
+  tb.innerHTML = list.map(o => `
+    <tr>
+      <td class="mono">${esc(o.orderId)}</td>
+      <td class="mono" title="${esc(o.wallet)}">${esc(o.wallet.slice(0,6))}…${esc(o.wallet.slice(-4))}</td>
+      <td>${esc(o.name)}</td>
+      <td class="mut">${esc(o.phone)}</td>
+      <td class="mut" title="${esc(o.address)}">${esc(String(o.address).slice(0,18))}${String(o.address).length>18?'…':''}</td>
+      <td class="mut">${o.costArk ? Number(o.costArk).toFixed(3) : '-'} / ${o.stakeArk ? Number(o.stakeArk).toFixed(3) : '-'}</td>
+      <td><span class="badge ${badge(o.status)}">${esc(o.status)}</span></td>
+      <td class="mono">${esc(o.expressNo) || '<span class="mut">-</span>'}</td>
+      <td>
+        ${o.status === '待核对到账' ? `<button class="btn btn-l btn-s" onclick="verifyOne('${esc(o.orderId)}')">核对</button>` : ''}
+        ${o.status === '已确认到账' ? `<button class="btn btn-g btn-s" onclick="ship('${esc(o.orderId)}')">发货</button>` : ''}
+        ${o.status === '已发货' ? `<button class="btn btn-l btn-s" onclick="markDone('${esc(o.orderId)}')">完成</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function verifyOne(id) {
+  const d = await api('/api/order/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderId: id })
+  });
+  if (d.verified) { toast('已确认到账：' + d.txHash.slice(0, 14) + '…'); }
+  else { toast(d.message || '未找到链上转账'); }
+  loadOrders(); loadStats();
+}
+
+async function verifyAll() {
+  toast('正在核对链上…');
+  const d = await api('/api/orders/verify-all', { method: 'POST' });
+  toast('核对完成，新确认 ' + (d.verified || 0) + ' 单');
+  loadOrders(); loadStats();
+}
+
+async function ship(id) {
+  const no = prompt('请输入快递单号：');
+  if (no === null) return;
+  const d = await api('/api/order/ship', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderId: id, expressNo: no })
+  });
+  if (d.ok) { toast('已标记发货'); loadOrders(); loadStats(); }
+  else toast(d.error || '操作失败');
+}
+
+async function markDone(id) {
+  toast('订单完成（功能待接）');
+}
+
+function exportCsv() {
+  window.open(API + '/api/export', '_blank');
+}
+
+async function exportJson() {
+  const d = await api('/api/orders');
+  const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'arkie-orders-' + Date.now() + '.json';
+  a.click();
+}
+
+/* ── 质押 ── */
+async function loadStakes() {
+  try {
+    const d = await api('/api/stakes');
+    STAKES = d.stakes || [];
+    const tb = $('stakesBody');
+    if (!STAKES.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">暂无质押记录</td></tr>'; return; }
+    tb.innerHTML = STAKES.map(s => `
+      <tr>
+        <td class="mono">${esc(s.id)}</td>
+        <td><b>${Number(s.amountArk).toFixed(4)}</b></td>
+        <td class="mono">${esc(s.txHash) || '-'}</td>
+        <td class="mut">${esc(s.note) || '-'}</td>
+        <td class="mut">${new Date(s.createdAt).toLocaleString('zh-CN')}</td>
+      </tr>
+    `).join('');
+  } catch (e) { toast('质押记录加载失败'); }
+}
+
+async function addStake() {
+  const amountArk = Number($('stkAmount').value);
+  if (!amountArk || amountArk <= 0) return toast('请输入质押金额');
+  const d = await api('/api/stake', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      amountArk,
+      txHash: $('stkTx').value.trim(),
+      note: $('stkNote').value.trim()
+    })
+  });
+  if (d.ok) {
+    toast('已录入');
+    $('stkAmount').value = ''; $('stkTx').value = ''; $('stkNote').value = '';
+    loadStakes(); loadStats();
+  } else toast(d.error || '录入失败');
+}
+
+/* ── 返还 / 分润 ── */
+async function genPayout() {
+  const per = Number($('payPerPeriod').value) || 1;
+  const d = await api('/api/payout/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ perPeriod: per })
+  });
+  if (d.error) return toast(d.error);
+  loadPayouts();
+  toast('已生成返还清单：' + (d.items ? d.items.length : 0) + ' 条');
+}
+
+async function calcProfit() {
+  const total = Number($('profitTotal').value);
+  if (!total || total <= 0) return toast('请输入分润总额');
+  const d = await api('/api/profit/calc', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ total })
+  });
+  if (d.error) return toast(d.error);
+  const rows = (d.shares || PARTNERS).map(p =>
+    `<div class="row"><label>${esc(p.name)}</label><input type="text" readonly value="${p.amount.toFixed(6)} ARK（${(p.share*100).toFixed(0)}%）"></div>`
+  ).join('');
+  $('profitResult').innerHTML = `<div style="margin-top:14px">${rows}
+    <div class="row"><label><b>合计</b></label><input type="text" readonly value="${total.toFixed(6)} ARK"></div></div>`;
+  toast('分润已计算');
+}
+
+async function loadPayouts() {
+  try {
+    const d = await api('/api/payouts');
+    PAYOUTS = d.payouts || [];
+    const tb = $('payoutsBody');
+    if (!PAYOUTS.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">暂无记录</td></tr>'; return; }
+    tb.innerHTML = PAYOUTS.map(p => `
+      <tr>
+        <td>${esc(p.type)}</td>
+        <td class="mono">${esc(p.target)}</td>
+        <td><b>${Number(p.amount).toFixed(6)}</b></td>
+        <td><span class="badge b-wait">${esc(p.status)}</span></td>
+        <td class="mut">${new Date(p.createdAt).toLocaleString('zh-CN')}</td>
+      </tr>
+    `).join('');
+  } catch (e) { /* ignore */ }
+}
+
+/* ── 价格 ── */
+async function loadPrice() {
+  try {
+    const d = await api('/api/price');
+    $('tPrice').value = '$' + Number(d.price).toFixed(4);
+    $('tRate').value = d.cnyPerUsdt;
+    $('tCost').value = Number(d.costArk).toFixed(4) + ' ARK';
+    $('tStake').value = Number(d.stakeArk).toFixed(4) + ' ARK';
+  } catch (e) { toast('价格读取失败'); }
+}
+
+async function checkHealth() {
+  try {
+    await api('/api/health');
+    $('health').textContent = '后端正常';
+  } catch (e) {
+    $('health').textContent = '后端离线';
+  }
+}
+
+/* ── 标签切换 ── */
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    ['orders', 'stakes', 'payouts', 'tools'].forEach(name => {
+      $('tab-' + name).classList.toggle('hide', name !== t.dataset.tab);
+    });
+    if (t.dataset.tab === 'stakes') loadStakes();
+    if (t.dataset.tab === 'payouts') loadPayouts();
+    if (t.dataset.tab === 'tools') loadPrice();
+  });
+});
+
+/* ── 启动 ── */
+function loadAll() {
+  loadStats(); loadOrders(); loadStakes(); loadPrice(); loadPayouts();
+}
+
+checkHealth();
+loadAll();
+setInterval(checkHealth, 30000);
+setInterval(loadStats, 60000);
+</script>
+</body>
+</html>
