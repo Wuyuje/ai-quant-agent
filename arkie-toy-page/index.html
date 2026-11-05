@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>阿奇 AI 智能布娃娃</title>
+<meta name="description" content="领取阿奇 AI 智能布娃娃，登记收货信息，厂家直发。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ═══ 顶部 ═══ -->
+<header class="top">
+  <div class="wrap top-in">
+    <div class="logo">
+      <span class="logo-mark"></span>
+      <span class="logo-txt">阿奇 AI</span>
+    </div>
+    <button class="btn btn-line btn-sm" id="navConnect">连接钱包</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ═══ 商品 ═══ -->
+  <section class="hero">
+    <div class="wrap hero-in">
+
+      <div class="hero-img">
+        <img src="images/aqi-real.jpg" alt="阿奇 AI 智能布娃娃实物图" width="540" height="675" loading="eager">
+        <span class="tag">实物实拍</span>
+
+        <div class="video-box">
+          <video id="demoVideo" poster="video/poster.jpg" controls playsinline preload="metadata" width="720" height="1068">
+            <source src="video/aqi-demo.mp4" type="video/mp4">
+          </video>
+          <p class="video-cap">阿奇布娃娃实物演示</p>
+        </div>
+      </div>
+
+      <div class="hero-txt">
+        <h1>阿奇 AI 智能布娃娃</h1>
+        <p class="sub">会聊天、会陪伴、会成长的 AI 玩伴。<br>现在登记，厂家直接寄到你家。</p>
+
+        <div class="price-row">
+          <div class="price">15 <small>ARK</small></div>
+        </div>
+
+        <div class="feat">
+          <div class="feat-item"><b>AI 对话</b><span>内置阿奇 AI 引擎</span></div>
+          <div class="feat-item"><b>厂家直发</b><span>下单后 3–7 天寄出</span></div>
+          <div class="feat-item"><b>专属编号</b><span>每个布娃娃唯一</span></div>
+        </div>
+
+        <div class="cta-row">
+          <button class="btn btn-primary btn-lg" id="heroBtn">立即领取</button>
+          <button class="btn btn-line btn-lg" id="queryBtn">查询我的订单</button>
+        </div>
+
+        <p class="fine">登记后我们会核对链上到账，确认无误即安排发货。</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══ 三步 ═══ -->
+  <section class="steps">
+    <div class="wrap">
+      <h2>三步领到阿奇</h2>
+      <div class="step-grid">
+        <div class="step">
+          <div class="step-n">01</div>
+          <h3>连接钱包</h3>
+          <p>用你的 BSC 钱包连接，自动识别地址</p>
+        </div>
+        <div class="step">
+          <div class="step-n">02</div>
+          <h3>转账 15 ARK</h3>
+          <p>转到页面显示的多签地址，链上自动核对</p>
+        </div>
+        <div class="step">
+          <div class="step-n">03</div>
+          <h3>填写地址</h3>
+          <p>填收货人、电话、地址，厂家直接发货</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ 登记表单 ═══ -->
+  <section class="form-sec" id="join">
+    <div class="wrap form-wrap">
+
+      <div class="form-head">
+        <h2>登记领取</h2>
+        <p>填写后提交，我们会核对链上到账并安排发货。</p>
+      </div>
+
+      <!-- 收款信息 -->
+      <div class="pay-box" id="payBox">
+        <div class="pay-label">转账地址（BSC / BEP-20）</div>
+        <div class="pay-addr-row">
+          <code id="payAddr">0x1b9f458773d18B4e1AAf5b896721697215C4a68b</code>
+          <button class="btn btn-line btn-sm" id="copyAddr">复制</button>
+        </div>
+        <div class="pay-amount">
+          <span>应转金额</span>
+          <b>15 ARK</b>
+        </div>
+      </div>
+
+      <!-- 钱包 -->
+      <div class="field">
+        <label>你的钱包地址</label>
+        <div class="input-row">
+          <input type="text" id="walletInput" placeholder="0x..." autocomplete="off" spellcheck="false">
+          <button class="btn btn-line btn-sm" id="connectBtn">连接</button>
+        </div>
+        <p class="hint" id="walletHint">连接钱包自动填入，或手动粘贴地址</p>
+      </div>
+
+      <!-- 收货信息 -->
+      <form id="orderForm" novalidate>
+        <div class="field">
+          <label>收货人姓名</label>
+          <input type="text" id="nameInput" placeholder="请输入真实姓名" maxlength="20">
+        </div>
+
+        <div class="field">
+          <label>手机号</label>
+          <input type="tel" id="phoneInput" placeholder="请输入手机号" maxlength="20">
+        </div>
+
+        <div class="field">
+          <label>收货地址</label>
+          <textarea id="addrInput" rows="3" placeholder="省 / 市 / 区 / 详细地址" maxlength="200"></textarea>
+        </div>
+
+        <div class="field">
+          <label>备注（选填）</label>
+          <input type="text" id="noteInput" placeholder="例如：颜色偏好、送礼留言" maxlength="60">
+        </div>
+
+        <label class="check">
+          <input type="checkbox" id="agreeCheck">
+          <span>我已确认钱包地址与收货信息无误</span>
+        </label>
+
+        <button type="submit" class="btn btn-primary btn-block" id="submitBtn">提交登记</button>
+      </form>
+
+      <div class="form-done" id="formDone" hidden>
+        <div class="done-icon">✓</div>
+        <h3>登记成功</h3>
+        <p>订单号：<b id="doneOrder">--</b></p>
+        <p class="fine">我们会核对链上到账，确认后 3–7 天内发货。可用订单号或钱包地址随时查询。</p>
+        <button class="btn btn-line" id="doneAgain">再登记一个</button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══ 查询 ═══ -->
+  <section class="query-sec" id="track">
+    <div class="wrap">
+      <h2>查询我的订单</h2>
+      <div class="query-row">
+        <input type="text" id="trackInput" placeholder="输入订单号或钱包地址">
+        <button class="btn btn-primary" id="trackBtn">查询</button>
+      </div>
+      <div class="query-result" id="trackResult" hidden>
+        <div class="qr-row"><span>订单状态</span><b id="trStatus">--</b></div>
+        <div class="qr-row"><span>收货人</span><b id="trName">--</b></div>
+        <div class="qr-row"><span>快递单号</span><b id="trExpress">--</b></div>
+        <div class="qr-row"><span>登记时间</span><b id="trTime">--</b></div>
+      </div>
+      <p class="fine" id="trackHint">订单数据由平台后台维护，如查询不到请联系客服。</p>
+    </div>
+  </section>
+
+  <!-- ═══ FAQ ═══ -->
+  <section class="faq-sec">
+    <div class="wrap">
+      <h2>常见问题</h2>
+      <div class="faq-list">
+        <details>
+          <summary>15 ARK 是什么？怎么转？</summary>
+          <p>15 ARK 是本项目在 BSC（币安智能链）上的 BEP-20 代币。用你的钱包直接转到页面显示的多签地址即可，转账时请选择 BEP-20 网络。</p>
+        </details>
+        <details>
+          <summary>多久能收到布娃娃？</summary>
+          <p>我们核对链上到账后（通常 1 个工作日内），厂家在 3–7 天内发货，发货后可在页面查询快递单号。</p>
+        </details>
+        <details>
+          <summary>可以退货吗？</summary>
+          <p>布娃娃属于定制商品，非质量问题不支持退货。如收到商品有质量问题，请联系客服安排补发。</p>
+        </details>
+        <details>
+          <summary>我的钱包地址填错了怎么办？</summary>
+          <p>请立即联系客服，提供订单号和正确的钱包地址。链上交易一旦确认无法撤回，我们会协助你核对。</p>
+        </details>
+        <details>
+          <summary>布娃娃有什么功能？</summary>
+          <p>内置阿奇 AI 引擎，支持语音对话、陪伴聊天、成长记忆。具体功能以实物为准。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="foot-brand">阿奇 AI · 智能陪伴玩偶</p>
+    <p class="fine">本页面仅用于商品登记，不构成投资建议。链上交易请自行核对地址。</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
