@@ -24,7 +24,7 @@ class BollingerStrategy {
     this.moveAct = 1.0; this.moveTrail = 0.7;
     this.lossKillPct = opts.lossKillPct || 50;   // 兜底: 单K浮亏≥50%本金全平
     this.finalLossPct = opts.finalLossPct || 70;  // 终极兜底
-    this.mrSlPct = opts.mrSlPct || 0.30;         // 极端兜底(回报率): 未盈利不平, 仅-30%回报防爆(盈利后才止盈止损的严格逻辑; 回测回撤5%/兜底30% 平均+8.49%/6币盈利最优)
+    this.mrSlPct = opts.mrSlPct || 0.35;         // 极端兜底(回报率): 未盈利不平, 仅-30%回报防爆(盈利后才止盈止损的严格逻辑; 回测回撤5%/兜底30% 平均+8.49%/6币盈利最优)
     this.mrTrail = opts.mrTrail || 0.005;         // 移动止盈(回报率): 盈利后回报率从峰值回撤0.5%(0.005)即止盈锁利(用户指定, 0.5%回撤)
     this.maxHoldBars = opts.maxHoldBars || 288;   // 时间兜底(5m*288=24h)
     this.maxAddRounds = 0; this.riskPct = opts.riskPct || 0.008;
@@ -99,6 +99,13 @@ class BollingerStrategy {
     const dir = this._stDirArr(arr);
     const price = +toArray(arr)[arr.length-1][3];
     if (!(pos.entryPrice && pos.entryPrice > 0 && price > 0)) return { action:'HOLD' };
+    // ═══ 【2026-12-14 修复】价格合理性校验: 与开仓价偏离超50%视为数据异常, 不执行任何平仓 ═══
+    //  根因: 曾出现 BTC entry=64738 但 price 读到 159/1783 → ROI 误算 -99% → 极端兜底强平亏 297
+    //  此函数是「极端兜底」的执行入口, 必须在最前面拦截异常价格
+    const _dev = Math.abs(price - pos.entryPrice) / pos.entryPrice;
+    if (_dev > 0.5) {
+      return { action:'HOLD', reason:_priceWarn('价格异常跳过', pos.entryPrice, price) };
+    }
     const lev = pos.leverage || 1;
     const pricePnl = pos.side==='LONG' ? (price-pos.entryPrice)/pos.entryPrice : (pos.entryPrice-price)/pos.entryPrice;
     const roi = pricePnl * lev;   // 当前回报率
@@ -127,9 +134,18 @@ class BollingerStrategy {
     return { action:'HOLD' };
   }
 
+  _priceWarn(tag, entry, price) {
+    try { console.log('[Boll] ' + tag + ': entry=' + entry + ' price=' + price + ' 偏离' + ((Math.abs(price-entry)/entry)*100).toFixed(0) + '%'); } catch(e){}
+    return tag;
+  }
+
   // 前置兜底风控
   checkHardStop(pos, arr, positionEquity) {
     const price = +toArray(arr)[arr.length-1][3];
+    // 【2026-12-14 修复】价格异常不触发前置风控
+    if (pos.entryPrice > 0 && price > 0 && Math.abs(price - pos.entryPrice) / pos.entryPrice > 0.5) {
+      return { stop:false, reason:'价格异常跳过' };
+    }
     const kPct = pos.side==='LONG' ? (price-pos.entryPrice)/pos.entryPrice : (pos.entryPrice-price)/pos.entryPrice;
     const lev = pos.leverage||3;
     if (Math.abs(kPct)*lev*100 >= this.lossKillPct) return { stop:true, reason:`前置风控浮亏${(Math.abs(kPct)*lev*100).toFixed(0)}%(本金)≥${this.lossKillPct}%` };

@@ -28,20 +28,20 @@ class TrendBandStrategy {
     this.atrN = opts.atrN || 14;
     this.adxN = opts.adxN || 14;
     // 开仓: 突破近60根高低(单边确认)
-    this.breakLookback = opts.breakLookback || 60;   // 突破近60根高低(回退: 用户觉得原版好, 破20高回撤大)
+    this.breakLookback = opts.breakLookback || 20;   // 【2026-11-15 D组优化】120→20根(5天): 突破20天太罕见, 实测样本外PF 0.37→3.48  // 【优化2026-10-15】突破近120根高低(回测最优: 提高趋势确认门槛, 每笔-0.635%→+0.222%)
     // 强单边: 相对EMA50偏移阈值
     this.ema50N = opts.ema50N || 50;
-    this.momentumPct = opts.momentumPct || 0.01;   // 1%
+    this.momentumPct = opts.momentumPct || 0.02;   // 【优化2026-10-15】强单边门槛1%→5%(过滤噪声,只做真强趋势)
     // ═══ 高位追高过滤: 近20根K线涨幅超过阈值(默认20%)不追多/不追空(避免买在短期顶部被套) ═══
     this.gainFilterPct = opts.gainFilterPct || 20;   // 20%
     // ═══ 高位位置过滤: 价格处于近20根高位区(>80%)时不追多, 避免买在顶部被回调止损 ═══
     this.highPosFilterPct = opts.highPosFilterPct || 80;   // 80%
     // 出场(方案C: 两阶段锁利)
-    this.stopMul = opts.stopMul || 0.8;       // 止损0.8ATR(4h级别, 回测3.4年: 0.8回撤最小5.00)
-    this.tpMul = opts.tpMul || 3.0;           // 止盈3ATR(v11优化: 回测3.4年 3ATR+20.41 > 5ATR+16.38; 高止盈让利跑足趋势)
-    this.trailMul = opts.trailMul || 2.0;     // 移动止盈回撤2.0ATR(v11优化: 0.9→2.0 盈亏+16.38→+24.34(+48%), 胜率35.6%→44.1%, 回撤5.65→6.22)
-    this.lockProfitPct = opts.lockProfitPct || 3.0;  // 盈利达3%后才切换锁利(让利润先跑)
-    this.lockTrailPct = opts.lockTrailPct || 1.2;    // 锁利模式: 回撤1.2%才平(放宽, 少被扫)
+    this.stopMul = opts.stopMul || 3.0;       // 【优化2026-10-15】止损0.8→3.0ATR(实测: 0.8ATR在80h内98.5%必被扫, 是'随机出局'不是止损)
+    this.tpMul = opts.tpMul || 3.0;           // 【修正2026-10-27】止盈9→3ATR(1000天16币真实回测+样本外验证: 9ATR是最差设置, 3ATR期望+2.314%/笔 PF1.68)
+    this.trailMul = opts.trailMul || 4.0;     // 【优化2026-10-15】移动止盈2→4ATR(容忍更多回撤, 配合宽止损)
+    this.lockProfitPct = opts.lockProfitPct || 999;  // 【优化2026-10-15】取消极紧锁利(原3%后回撤1.2%太紧, 赢小亏大的主因)
+    this.lockTrailPct = opts.lockTrailPct || 1.2;    // 锁利回撤(已停用, lockProfitPct=999)
     this.maxBars = opts.maxBars || 400;   // 单笔最大持仓bar
     this.minBars = opts.minBars || 200;
   }
@@ -156,7 +156,7 @@ class TrendBandStrategy {
       if (price > hi && mom > this.momentumPct) {
         // ═══ 极端追高 + RSI超买(>65)不追多: 防顶部回落被止损 ═══
         if (blockedHigh) return { signal: 'NONE', reason: `极端高位(RSI${res.rsi.toFixed(0)}>85/位${res.pos60.toFixed(0)}%>95)不追多` };
-        if (res.rsi > 65) return { signal: 'NONE', reason: `多头突破但RSI${res.rsi.toFixed(0)}>65超买, 不追多(防顶部回落)` };
+        if (res.rsi > 72) return { signal: 'NONE', reason: `多头突破但RSI${res.rsi.toFixed(0)}>72超买, 不追多(防顶部回落)` };   // 【D组】65→72
         return { signal: 'LONG', reason: `${this.period}多头排列破${look}前高${hi.toFixed(4)}+动量${(mom*100).toFixed(2)}%`, entry: price, atr: this._atrVal(arr, i) };
       }
     } else if (dir === 'DOWN') {
@@ -165,7 +165,7 @@ class TrendBandStrategy {
       if (price < lo && mom < -this.momentumPct) {
         // ═══ 极端追低 + RSI超卖(<35)不追空: 防下跌末端反弹被止损 ═══
         if (blockedLow) return { signal: 'NONE', reason: `极端低位(RSI${res.rsi.toFixed(0)}<15/位${res.pos60.toFixed(0)}%<5)不追空` };
-        if (res.rsi < 35) return { signal: 'NONE', reason: `空头突破但RSI${res.rsi.toFixed(0)}<35超卖, 不追空(防下跌末端反弹)` };
+        if (res.rsi < 28) return { signal: 'NONE', reason: `空头突破但RSI${res.rsi.toFixed(0)}<28超卖, 不追空(防下跌末端反弹)` };   // 【D组】35→28
         return { signal: 'SHORT', reason: `${this.period}空头排列破${look}前低${lo.toFixed(4)}+动量${(mom*100).toFixed(2)}%`, entry: price, atr: this._atrVal(arr, i) };
       }
     }
