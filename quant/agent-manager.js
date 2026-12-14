@@ -214,7 +214,7 @@ class QuantAgent {
   _getSharedOpenSignal(symbol, kl5, bkl) {
     if (this.signalMap && this.signalMap[symbol]) {
       const s = this.signalMap[symbol];
-      if (s && s.t && (Date.now() - s.t < 60000)) return s;   // 60s内复用共享信号(避免每用户重算)
+      if (s && s.t && (Date.now() - s.t < 20000)) return s;   // 【2026-12-14】60s→20s: 需短于扫描间隔, 否则用旧信号
     }
     // miss → 本用户算(结果与用户无关), 写回共享供所有用户复用
     const trendSignal = kl5 ? this.trendBand.entrySignal(kl5) : null;
@@ -439,7 +439,9 @@ class QuantAgent {
 
       const pm = this.sharedMarket ? await this.sharedMarket.getExchangeInfo().catch(()=>null) : await this.api.getExchangeInfo().catch(()=>null);
       
-      const price = +toArray(kl)[kl.length-1][4];
+      // 【2026-12-14 修复】normKline 返回 [open,high,low,close,volume], 价格是 [3] 不是 [4]
+      //  原 [4] 取到的是 volume(成交量) → 导致 DOT 读到 198183 / BTC 读到 159 的价格异常
+      const price = +toArray(kl)[kl.length-1][3];
       let sig;
       if (strat === 'trend_ma7') {
         if (this.pauseTrend) continue;   // 趋势引擎暂停开仓
@@ -562,12 +564,10 @@ class QuantAgent {
         const kl = await this._getKlinesShared(symbol, '15m', 60).catch(() => null);
         if (!kl || kl.length < 20) continue;
         // 【2026-11-15 修复】优先用实时 ticker 价格, 防K线索引错位导致价格错乱
-        let price = +toArray(kl)[kl.length-1][4];
-        try {
-          const tk = await this.api.getPrice(symbol);
-          const livePx = parseFloat(tk && tk.price ? tk.price : tk);
-          if (livePx > 0) price = livePx;
-        } catch(e) {}
+        // 【2026-12-14 修复】价格索引 [4]→[3] ( [4] 是 volume )
+        let price = +toArray(kl)[kl.length-1][3];
+        // 【2026-12-14 修复】api.getPrice 方法不存在(common.js 无此方法), 改为直接用K线收盘价
+        //  K线 [3] = close, 已在上方取到, 无需额外请求
         pos.currentPrice = price;
         // 价格合理性自检: 与开仓价偏离超50%视为异常, 本轮回不执行任何平仓
         const _enChk = +pos.entryPrice;
@@ -981,7 +981,7 @@ class QuantAgentManager {
     this.adminApiKey = opts.apiKey || process.env.BINANCE_API_KEY || '';
     this.adminApiSecret = opts.apiSecret || process.env.BINANCE_API_SECRET || '';
     this.userDB = opts.userDB || null;
-    this.intervalMs = opts.intervalMs || 60000;
+    this.intervalMs = opts.intervalMs || 25000;   // 【2026-12-14】60s→25s: 缩短扫描间隔, 捕捉瞬时SUPER翻转
     this._timer = null;
     this._agents = {};       // wallet → QuantAgent
     this.sharedMarket = new SharedMarket();  // ═══ 百万框架: 全局共享行情(所有用户共用1份K线/ticker, single-flight去重防重复拉API) ═══
