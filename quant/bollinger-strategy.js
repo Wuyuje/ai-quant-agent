@@ -26,6 +26,9 @@ class BollingerStrategy {
     this.finalLossPct = opts.finalLossPct || 70;  // 终极兜底
     this.mrSlPct = opts.mrSlPct || 0.35;         // 极端兜底(回报率): 未盈利不平, 仅-30%回报防爆(盈利后才止盈止损的严格逻辑; 回测回撤5%/兜底30% 平均+8.49%/6币盈利最优)
     this.mrTrail = opts.mrTrail || 0.005;         // 移动止盈(回报率): 盈利后回报率从峰值回撤0.5%(0.005)即止盈锁利(用户指定, 0.5%回撤)
+    // [2026-12-14 方案D] SUPER翻转锁利门槛: 回报率未达10%不因翻转平仓, 让盈利单跑完整段
+    //   回测(1h×20币×41.7天): 净亏 -13.94 → -3.45 (改善75%), 胜率58.4%→62.5%, PF 0.86→0.96, 回撤5.2%→3.8%
+    this.flipMinRoi = opts.flipMinRoi != null ? opts.flipMinRoi : 0.10;
     this.maxHoldBars = opts.maxHoldBars || 288;   // 时间兜底(5m*288=24h)
     this.maxAddRounds = 0; this.riskPct = opts.riskPct || 0.008;
     this.openBandPct = 0.90; this.releaseBandPct = 0.4; this.shrinkBars = 2;
@@ -127,8 +130,9 @@ class BollingerStrategy {
       const prev = dir[dir.length-2];
       if (prev !== cur) {
         const wantLong = cur === 1;
-        if ((pos.side === 'LONG' && !wantLong) || (pos.side === 'SHORT' && wantLong))
-          return { action:'CLOSE', reason:`SUPER翻转锁利(现盈利${(roi*100).toFixed(1)}%[${lev}x])` };
+        // [方案D] 只有在回报率 >= flipMinRoi(默认10%) 时才因翻转锁利; 否则继续持有等盈利扩大
+        if (((pos.side === 'LONG' && !wantLong) || (pos.side === 'SHORT' && wantLong)) && roi >= this.flipMinRoi)
+          return { action:'CLOSE', reason:`SUPER翻转锁利(现盈利${(roi*100).toFixed(1)}%[${lev}x] ≥门槛${(this.flipMinRoi*100).toFixed(0)}%)` };
       }
     }
     return { action:'HOLD' };
