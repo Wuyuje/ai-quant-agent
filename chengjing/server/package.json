@@ -1,0 +1,17 @@
+{
+  "name": "chengjing-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "城境 · 用户与交易服务",
+  "main": "user-server.js",
+  "scripts": {
+    "start": "node user-server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "ethers": "^6.17.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
+  },
+  "license": "UNLICENSED"
+}

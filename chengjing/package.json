@@ -1,0 +1,13 @@
+{
+  "name": "chengjing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "城境 · 镇雄 — 真实地理 3D 城市经营游戏（真实交易版）",
+  "scripts": {
+    "web": "cd web && python3 -m http.server 10000",
+    "server": "cd server && npm install && ADMIN_KEY=${ADMIN_KEY:-devadmin123} PORT=10004 node user-server.js",
+    "start": "npm run web & npm run server"
+  },
+  "keywords": ["game", "3d", "threejs", "zhenxiong", "local-commerce"],
+  "license": "UNLICENSED"
+}

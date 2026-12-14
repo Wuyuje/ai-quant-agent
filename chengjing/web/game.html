@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>城境 · 镇雄 — 进城</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="game.css" />
+</head>
+<body class="game-body">
+
+<div id="loading" class="loading">
+  <div class="loading-inner">
+    <svg class="loading-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M4 26 L16 6 L28 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M9 26 L16 15 L23 26" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" opacity=".5"/>
+    </svg>
+    <p class="loading-title">正在进城</p>
+    <p class="loading-sub" id="load-stage">载入镇雄数据</p>
+    <div class="loading-bar"><i id="load-bar"></i></div>
+  </div>
+</div>
+
+<div id="canvas-wrap">
+  <canvas id="scene"></canvas>
+</div>
+
+<!-- ══════ HUD ══════ -->
+<div class="hud">
+  <header class="hud-top">
+    <a class="hud-back" href="index.html" title="返回首页">
+      <svg viewBox="0 0 20 20"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>城境</span>
+    </a>
+    <div class="hud-place">
+      <b>镇雄县 · 乌峰镇</b>
+      <i id="hud-loc">中山路</i>
+    </div>
+    <div class="hud-clock" id="hud-clock">
+      <span class="clock-time" id="clock-time">--:--</span>
+      <span class="clock-date" id="clock-date">--月--日 周-</span>
+      <span class="clock-weather" id="clock-weather"></span>
+    </div>
+    <button class="hud-user" id="btn-user" title="账号">
+      <svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 17c0-3.2 2.7-5 6-5s6 1.8 6 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span id="user-label">登录</span>
+    </button>
+    <button class="hud-sound" id="btn-sound" title="开启声音">
+      <svg viewBox="0 0 20 20"><path d="M4 8h3l4-3v10l-4-3H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 7c.8.8 1.2 1.9 1.2 3s-.4 2.2-1.2 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span id="sound-label">声音关</span>
+    </button>
+    <button class="hud-cam" id="btn-cam" title="切换视角">
+      <svg viewBox="0 0 20 20"><path d="M3 8V4h4M17 8V4h-4M3 12v4h4M17 12v4h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span id="cam-label">第三人称</span>
+    </button>
+  </header>
+
+  <!-- 钱包 -->
+  <div class="hud-wallet">
+    <div class="wallet-main">
+      <span class="wallet-label">元</span>
+      <b id="ark-balance">1,000.00</b>
+    </div>
+    <div class="wallet-sub">
+      <span>今日收入 <b id="today-income">0.00</b></span>
+      <span>订单 <b id="order-count">0</b></span>
+    </div>
+  </div>
+
+  <!-- 快捷按钮 -->
+  <nav class="hud-actions">
+    <button data-panel="land" title="地块">
+      <svg viewBox="0 0 20 20"><path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>地块</span>
+    </button>
+    <button data-panel="orders" title="订单">
+      <svg viewBox="0 0 20 20"><path d="M5 3h10v14l-5-3-5 3V3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <span>订单</span>
+    </button>
+    <button data-panel="jobs" title="工作">
+      <svg viewBox="0 0 20 20"><rect x="3" y="6" width="14" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 6V4h4v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>工作</span>
+    </button>
+    <button class="hud-nav" data-panel="nav" title="搜索 · 下单 · 导航">
+      <svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>搜索</span>
+    </button>
+    <button data-panel="map" title="地图">
+      <svg viewBox="0 0 20 20"><path d="M3 5l4.5-2 5 2L17 3v12l-4.5 2-5-2L3 17V5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.5 3v12M12.5 5v12" stroke="currentColor" stroke-width="1.2" opacity=".6"/></svg>
+      <span>地图</span>
+    </button>
+  </nav>
+
+  <!-- 声音开启提示 -->
+<div class="audio-hint" id="audio-hint">
+  <svg viewBox="0 0 20 20"><path d="M4 8h3l4-3v10l-4-3H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 7c.8.8 1.2 1.9 1.2 3s-.4 2.2-1.2 3M16.5 5.5a6 6 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  <div>
+    <b>开启声音</b>
+    <span>街上的车声、叫卖、行人说话</span>
+  </div>
+  <button id="audio-hint-btn">开启</button>
+</div>
+
+<!-- 提示气泡 -->
+  <div class="hud-prompt" id="prompt" hidden>
+    <kbd>E</kbd> <span id="prompt-text">进店</span>
+  </div>
+
+  <!-- 对话/通知 -->
+  <div class="hud-toast" id="toast" hidden></div>
+
+  <!-- 手柄式操作提示 -->
+  <div class="hud-help" id="hud-help">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+    <span><kbd>E</kbd> 交互</span>
+    <span><kbd>Shift</kbd> 奔跑</span>
+    <span><kbd>鼠标拖拽</kbd> 转视角</span>
+    <span><kbd>滚轮</kbd> 缩放</span>
+    <button id="help-close" title="收起">×</button>
+  </div>
+
+  <!-- 移动端摇杆 -->
+  <div class="touch-stick" id="touch-stick" hidden>
+    <div class="stick-base"><div class="stick-knob" id="stick-knob"></div></div>
+  </div>
+  <button class="touch-act" id="touch-act" hidden>E</button>
+</div>
+
+<!-- ══════ 弹窗层 ══════ -->
+<div class="modal-layer" id="modal-layer" hidden>
+  <div class="modal" id="modal">
+    <header class="modal-head">
+      <div>
+        <p class="modal-kicker" id="modal-kicker">店铺</p>
+        <h2 id="modal-title">惠民超市</h2>
+      </div>
+      <button class="modal-close" id="modal-close" title="关闭">
+        <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="modal-body" id="modal-body"></div>
+    <footer class="modal-foot" id="modal-foot"></footer>
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+
+<!-- 账号弹层 -->
+<div class="auth-modal" id="auth-modal" hidden>
+  <div class="auth-card">
+    <button class="auth-close" id="auth-close">
+      <svg viewBox="0 0 20 20" width="16" height="16"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <div class="auth-brand">
+      <svg viewBox="0 0 32 32" width="26" height="26"><path d="M4 26 L16 6 L28 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 26 L16 15 L23 26" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" opacity=".5"/></svg>
+      <b>城境 · 镇雄</b>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-atab="login">登录</button>
+      <button class="auth-tab" data-atab="register">注册</button>
+    </div>
+    <div class="auth-pane" data-apane="login">
+      <label class="auth-field"><span>用户名</span><input id="login-user" type="text" autocomplete="username" placeholder="输入用户名" /></label>
+      <label class="auth-field"><span>密码</span><input id="login-pass" type="password" autocomplete="current-password" placeholder="输入密码" /></label>
+      <p class="auth-err" id="login-err" hidden></p>
+      <button class="auth-submit" id="login-submit">登录</button>
+    </div>
+    <div class="auth-pane" data-apane="register" hidden>
+      <label class="auth-field"><span>用户名</span><input id="reg-user" type="text" autocomplete="username" placeholder="2-20 位中文/字母/数字" /></label>
+      <label class="auth-field"><span>密码</span><input id="reg-pass" type="password" autocomplete="new-password" placeholder="至少 8 位" /></label>
+      <label class="auth-field"><span>虚拟昵称（可选）</span><input id="reg-name" type="text" placeholder="游戏内显示的名字" maxlength="16" /></label>
+      <p class="auth-note">注册只需用户名和密码。性别与年龄段可在登录后于「我的」中选填，仅用于生成角色外观，不会保存生日。</p>
+      <p class="auth-err" id="reg-err" hidden></p>
+      <button class="auth-submit" id="reg-submit">注册并进入</button>
+    </div>
+    <p class="auth-foot">本游戏不会索取你的私钥或助记词</p>
+  </div>
+</div>
+
+<!-- 我的 -->
+<div class="profile-modal" id="profile-modal" hidden>
+  <div class="profile-card">
+    <button class="auth-close" id="profile-close">
+      <svg viewBox="0 0 20 20" width="16" height="16"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <header class="profile-head">
+      <div class="profile-avatar" id="profile-avatar"></div>
+      <div><b id="profile-name">未登录</b><span id="profile-username"></span></div>
+    </header>
+    <div class="profile-section">
+      <p class="profile-title">角色外观</p>
+      <div class="profile-row">
+        <span class="profile-k">性别</span>
+        <div class="seg" id="seg-gender">
+          <button data-v="male" class="active">男</button>
+          <button data-v="female">女</button>
+          <button data-v="unspecified">不填</button>
+        </div>
+      </div>
+      <div class="profile-row">
+        <span class="profile-k">年龄段</span>
+        <div class="seg seg-wrap" id="seg-age">
+          <button data-v="under18">18岁以下</button>
+          <button data-v="18-24">18-24</button>
+          <button data-v="25-34">25-34</button>
+          <button data-v="35-44">35-44</button>
+          <button data-v="45-54">45-54</button>
+          <button data-v="55-64">55-64</button>
+          <button data-v="65plus">65以上</button>
+        </div>
+      </div>
+      <p class="profile-hint">只保存年龄段，不保存生日。用于生成角色外形。</p>
+    </div>
+    <div class="profile-section">
+      <p class="profile-title">钱包</p>
+      <div id="wallet-list"></div>
+      <div class="wallet-add">
+        <input id="wallet-addr" type="text" placeholder="粘贴你的 BSC 钱包地址 0x..." />
+        <button id="wallet-bind">验证绑定</button>
+      </div>
+      <p class="profile-hint">绑定需你用自己的钱包签名一条消息以证明地址归属。<br /><b>游戏不会索取私钥或助记词，也不会发起任何链上交易。</b></p>
+    </div>
+    <div class="profile-section">
+      <p class="profile-title">收益账户</p>
+      <div class="econ-grid" id="econ-grid"></div>
+      <p class="profile-hint" id="econ-hint"></p>
+    </div>
+    <button class="auth-submit ghost" id="logout-btn">退出登录</button>
+  </div>
+</div>
+
+</body>
+</html>
