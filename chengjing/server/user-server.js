@@ -118,8 +118,17 @@ function findUserById(id) {
 }
 
 function authRequired(req, res, next) {
-  const h = req.headers.authorization || '';
-  const token = h.replace(/^Bearer\s+/i, '');
+  // token 来源优先级：
+  //   1. X-CR-Token 头（发布网关会拦截 Authorization 头，因此作为主要方式）
+  //   2. Authorization: Bearer（本地开发用）
+  //   3. 请求体 _token 字段（兜底）
+  let token = req.headers['x-cr-token'] || '';
+  if (!token) {
+    const h = req.headers.authorization || '';
+    token = h.replace(/^Bearer\s+/i, '');
+  }
+  if (!token && req.body && req.body._token) token = req.body._token;
+  token = String(token).trim();
   const sess = DB.sessions[token];
   if (!sess || sess.expires < Date.now()) return fail(res, 401, '登录已过期，请重新登录');
   const user = findUserById(sess.userId);
@@ -207,7 +216,7 @@ app.post('/api/logout', authRequired, (req, res) => {
 });
 
 // ── 更新档案（性别 / 年龄段 / 昵称）──
-app.put('/api/profile', authRequired, (req, res) => {
+const profileHandler = (req, res) => {
   const { gender, ageBand, displayName } = req.body || {};
   const p = req.user.profile;
   if (gender !== undefined) {
@@ -224,7 +233,9 @@ app.put('/api/profile', authRequired, (req, res) => {
   }
   saveDB();
   ok(res, { user: publicUser(req.user) });
-});
+};
+app.put('/api/profile', authRequired, profileHandler);
+app.post('/api/profile', authRequired, profileHandler);
 
 // ── 钱包绑定：两步签名验证（不接触私钥）──
 // 步骤1：请求 nonce
@@ -287,7 +298,7 @@ app.post('/api/wallet/bind', authRequired, (req, res) => {
 });
 
 // ── 解绑钱包 ──
-app.delete('/api/wallet/:address', authRequired, (req, res) => {
+const unbindWalletHandler = (req, res) => {
   const addr = String(req.params.address || '').toLowerCase();
   const before = req.user.wallets.length;
   req.user.wallets = req.user.wallets.filter((w) => w.address.toLowerCase() !== addr);
@@ -297,7 +308,9 @@ app.delete('/api/wallet/:address', authRequired, (req, res) => {
   }
   saveDB();
   ok(res, { user: publicUser(req.user) });
-});
+};
+app.delete('/api/wallet/:address', authRequired, unbindWalletHandler);
+app.post('/api/wallet/:address/unbind', authRequired, unbindWalletHandler);
 
 // ── 订单同步（前端游戏订单 → 用户账户）──
 app.post('/api/orders/sync', authRequired, (req, res) => {
@@ -554,6 +567,40 @@ const chatExports = mountChat(app, {
   authRequired, fail, ok, DATA_DIR, express, upload, videoUpload,
 });
 console.log('[CityRealm] 聊天服务已挂载');
+
+// ═══════════════════════════════════════════════
+// 同端口提供前端静态文件（SERVE_WEB=1 时启用）
+// ═══════════════════════════════════════════════
+if (process.env.SERVE_WEB === '1') {
+  const WEB_DIR = path.join(__dirname, '..', 'web');
+  app.use(express.static(WEB_DIR, {
+    maxAge: 0,
+    etag: true,
+    lastModified: true,
+    setHeaders: (res, filePath) => {
+      // HTML/JS/CSS 不缓存，避免发版后用户拿到旧文件
+      if (/\.(html|js|css)$/.test(filePath)) {
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      }
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    },
+  }));
+  app.get(/^(?!\/api|\/uploads|\/media).*/, (req, res) => {
+    res.sendFile(path.join(WEB_DIR, 'index.html'));
+  });
+  console.log('[CityRealm] 前端静态目录: ' + WEB_DIR);
+}
+
+// ═══════════════════════════════════════════════
+// 媒体与上传
+// ═══════════════════════════════════════════════
+app.use('/media', express.static(path.join(__dirname, '..', 'web', 'media'), {
+  maxAge: '1d',
+  setHeaders: (r) => {
+    r.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    r.setHeader('Accept-Ranges', 'bytes');
+  },
+}));
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`[CityRealm] 用户服务已启动 :${PORT}`);

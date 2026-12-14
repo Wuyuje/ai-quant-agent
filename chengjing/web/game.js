@@ -2230,7 +2230,7 @@ function playerAddressInfo() {
 // ═══════════════════════════════════════════════
 async function apiFetch(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-  if (account && account.token) headers.Authorization = 'Bearer ' + account.token;
+  if (account && account.token) headers['X-CR-Token'] = account.token;
   const res = await fetch(API_BASE + path, { ...opts, headers });
   let data = null;
   try { data = await res.json(); } catch (e) { /* ignore */ }
@@ -2604,9 +2604,7 @@ function continueBoot2() {
   //   2. file:// 或本地静态服务器 → 直连本机后端
   //   3. 其他 → 同源 /api（Nginx 反代到 user-server）
   if (window.__CR_API__) return window.__CR_API__;
-  const h = location.hostname;
-  const isLocal = h === '127.0.0.1' || h === 'localhost';
-  if (isLocal) return 'http://' + h + ':' + (window.__CR_API_PORT__ || '10004');
+  // 同源部署（后端同时提供前端）→ 走相对路径
   return '';
   })();
 

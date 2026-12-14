@@ -28,7 +28,7 @@ export class ChatUI {
     const headers = { ...(opts.headers || {}) };
     if (!(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     const t = this.token();
-    if (t) headers.Authorization = 'Bearer ' + t;
+    if (t) headers['X-CR-Token'] = t;
     const res = await fetch(this.apiBase + path, { ...opts, headers });
     let d = null;
     try { d = await res.json(); } catch (e) {}
@@ -128,17 +128,19 @@ export class ChatUI {
   async loadMessages() {
     if (!this.conv) return;
     try {
-      const d = await this.api(`/api/chat/${this.conv.id}/messages?since=${this.lastTs}`);
+      // 始终拉全量，用消息 ID 去重（时间戳过滤在时钟偏差时会漏消息）
+      const d = await this.api(`/api/chat/${this.conv.id}/messages`);
       if (d.messages && d.messages.length) {
         $('#chat-empty') && $('#chat-empty').remove();
         if (!this._renderedIds) this._renderedIds = new Set();
+        let added = 0;
         d.messages.forEach((m) => {
-          if (this._renderedIds.has(m.id)) return;   // 已渲染过就跳过
+          if (this._renderedIds.has(m.id)) return;
           this._renderedIds.add(m.id);
           this._render(m);
-          this.lastTs = Math.max(this.lastTs, m.ts);
+          added++;
         });
-        this._scrollBottom();
+        if (added) this._scrollBottom();
       }
     } catch (e) { /* 静默重试 */ }
   }
@@ -331,66 +333,54 @@ export class ChatUI {
   // 演示：商家接单 → 上传视频（P1 换成真实商家操作）
   _demoMerchantVideoFlow(req) {
     if (!this.conv) return;
-    setTimeout(async () => {
-      if (!this.conv) return;
-      try {
-        // 接单
-        await fetch(this.apiBase + `/api/chat/${this.conv.id}/video/respond`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ merchantId: this.conv.merchantId, action: 'accept' }),
-        });
-        await this.loadMessages();
-        this._scrollBottom();
-      } catch (e) {}
+    const convId = this.conv.id;
+    const merchantId = this.conv.merchantId;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const self = this;
 
-      // 3 秒后上传演示视频
-      setTimeout(async () => {
-        if (!this.conv) return;
-        try {
-          const demoVideo = await this._makeDemoVideo();
-          const resp = await fetch(this.apiBase + `/api/chat/${this.conv.id}/video/respond`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              merchantId: this.conv.merchantId,
-              action: 'upload',
-              url: demoVideo.url,
-              thumbnail: '/media/poster.jpg',
-              duration: demoVideo.duration,
-              text: '这是刚拍的实物，看看合不合适',
-            }),
-          });
-          if (!resp.ok) {
-            const t = await resp.text();
-            throw new Error('上传响应 ' + resp.status + ': ' + t.slice(0, 100));
-          }
-          await this.loadMessages();
-          this._scrollBottom();
-          this.stopVideoPoll();
-        } catch (e) {
-          console.warn('[Chat] 视频上传/发送失败:', e && e.message);
-        }
-      }, 3200);
-    }, 2000);
+    (async () => {
+      try {
+        await sleep(1800);
+        if (!self.conv || self.conv.id !== convId) return;
+
+        await self.api(`/api/chat/${convId}/video/respond`, {
+          method: 'POST',
+          body: JSON.stringify({ merchantId, action: 'accept' }),
+        });
+        await self.loadMessages();
+        self._scrollBottom();
+        console.log('[Chat] 商家已接单');
+
+        await sleep(2400);
+        if (!self.conv || self.conv.id !== convId) return;
+
+        const demo = self._makeDemoVideo();
+        await self.api(`/api/chat/${convId}/video/respond`, {
+          method: 'POST',
+          body: JSON.stringify({
+            merchantId,
+            action: 'upload',
+            url: demo.url,
+            thumbnail: '/media/poster.jpg',
+            duration: demo.duration,
+            text: '这是刚拍的实物，看看合不合适',
+          }),
+        });
+        console.log('[Chat] 视频已上传');
+
+        await self.loadMessages();
+        self._scrollBottom();
+        self.stopVideoPoll();
+        console.log('[Chat] 演示完成，视频数=' + document.querySelectorAll('.video-msg video').length);
+      } catch (e) {
+        console.error('[Chat] 演示失败:', e && (e.stack || e.message));
+      }
+    })();
   }
 
-  // 演示用实物视频（预生成的 webm，放在 web/media/）
-  //   真实场景：商家用手机拍摄后上传（_uploadVideo 走同一接口）
-  async _makeDemoVideo() {
-    if (this._cachedDemoVideo) return this._cachedDemoVideo;
-    // 直接用 web/media 下的预置视频，无需客户端录制
-    const url = '/media/demo-goods.webm';
-    // 校验文件可访问
-    try {
-      const head = await fetch(url, { method: 'HEAD' });
-      if (!head.ok) throw new Error('视频文件不存在');
-    } catch (e) {
-      console.warn('[Chat] 演示视频不可用:', e.message);
-      return { url: '', duration: '0:04' };
-    }
-    this._cachedDemoVideo = { url, duration: '0:04' };
-    return this._cachedDemoVideo;
+  _makeDemoVideo() {
+    // 预置视频，随仓库部署
+    return { url: '/media/demo-goods.webm', duration: '0:04' };
   }
 
   // 演示用"实物照片"（canvas 生成，P1 换真实上传）

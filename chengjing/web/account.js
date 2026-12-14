@@ -11,9 +11,7 @@ const API_BASE = (() => {
   //   2. file:// 或本地静态服务器 → 直连本机后端
   //   3. 其他 → 同源 /api（Nginx 反代到 user-server）
   if (window.__CR_API__) return window.__CR_API__;
-  const h = location.hostname;
-  const isLocal = h === '127.0.0.1' || h === 'localhost';
-  if (isLocal) return 'http://' + h + ':' + (window.__CR_API_PORT__ || '10004');
+  // 同源部署（后端同时提供前端）→ 走相对路径
   return '';
 })();
 
@@ -31,7 +29,7 @@ export class Account {
   // ── HTTP ──
   async api(path, opts = {}) {
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-    if (this.token) headers.Authorization = 'Bearer ' + this.token;
+    if (this.token) headers['X-CR-Token'] = this.token;
     const res = await fetch(API_BASE + path, { ...opts, headers });
     let data = null;
     try { data = await res.json(); } catch (e) { /* ignore */ }
@@ -94,7 +92,7 @@ export class Account {
 
   async updateProfile(patch) {
     const d = await this.api('/api/profile', {
-      method: 'PUT',
+      method: 'POST',   // 发布网关对 PUT 有拦截，统一用 POST
       body: JSON.stringify(patch),
     });
     this.user = d.user;
@@ -122,7 +120,7 @@ export class Account {
   }
 
   async unbindWallet(address) {
-    const d = await this.api('/api/wallet/' + encodeURIComponent(address), { method: 'DELETE' });
+    const d = await this.api('/api/wallet/' + encodeURIComponent(address) + '/unbind', { method: 'POST' });
     this.user = d.user;
     this.onChange(this.user);
     return this.user;
