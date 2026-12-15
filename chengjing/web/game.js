@@ -20,6 +20,8 @@ import { AdBoards } from './ad-boards.js';
 import { RealBuildings } from './real-buildings.js';
 import { Helicopter } from './helicopter.js';
 import { HeliUI } from './heli-ui.js';
+import { ProgressSystem } from './progress.js';
+import { ProgressUI } from './progress-ui.js';
 import CITY from './city-data.js';
 
 const $ = (s) => document.querySelector(s);
@@ -66,6 +68,8 @@ let adBoards = null;
 let realBuildings = null;
 let helicopter = null;
 let heliUI = null;
+let progressSys = null;
+let progressUI = null;
 let API_BASE = '';
 
 // 弹窗状态（必须在任何函数引用前声明，否则主循环里会触发 TDZ 错误）
@@ -199,68 +203,81 @@ const HIRES = {
 let satelliteReady = false;
 function buildSatelliteGround() {
   return new Promise((resolve) => {
-    const loader = new THREE.TextureLoader();
-    loader.load(SATELLITE.url, (tex) => {
+    const pxToM = SATELLITE.widthM / SATELLITE.imageSize;
+    const offX = (SATELLITE.imageSize / 2 - SATELLITE.centerPx.x) * pxToM;
+    const offZ = (SATELLITE.centerPx.y - SATELLITE.imageSize / 2) * pxToM;
+
+    // 统一创建一个地面 mesh，纹理可替换
+    const geo = new THREE.PlaneGeometry(SATELLITE.widthM, SATELLITE.heightM);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshStandardMaterial({
+      emissive: 0xffffff,
+      emissiveIntensity: 0.86,
+      color: 0x141414,
+      roughness: 1,
+      metalness: 0,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(offX, 0.02, offZ);
+    mesh.receiveShadow = true;
+    mesh.userData.keepSeparate = true;
+    mesh.name = 'satelliteGround';
+    scene.add(mesh);
+
+    const applyTex = (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
       tex.generateMipmaps = true;
+      tex.needsUpdate = true;
+      mat.map = tex;
+      mat.emissiveMap = tex;
+      mat.needsUpdate = true;
+    };
 
-      // 图幅在世界里的位置：中心 (0,0) 对应像素 (1383,1525)
-      const pxToM = SATELLITE.widthM / SATELLITE.imageSize;
-      const imgCenterX = SATELLITE.imageSize / 2;
-      const imgCenterY = SATELLITE.imageSize / 2;
-      const offX = (imgCenterX - SATELLITE.centerPx.x) * pxToM;   // 图中心相对世界原点的 x
-      const offZ = (SATELLITE.centerPx.y - imgCenterY) * pxToM;   // 图中心相对世界原点的 z（y 轴向南）
+    const loader = new THREE.TextureLoader();
+    loader.crossOrigin = 'anonymous';
 
-      const geo = new THREE.PlaneGeometry(SATELLITE.widthM, SATELLITE.heightM);
-      geo.rotateX(-Math.PI / 2);
-      // 用 MeshStandardMaterial 才能接收建筑投影；用 emissiveMap 保证卫星图亮度不被光照冲淡
-      const mat = new THREE.MeshStandardMaterial({
-        map: tex,
-        emissiveMap: tex,
-        emissive: 0xffffff,
-        emissiveIntensity: 0.86,   // 提高自主发光，影像更清晰
-        color: 0x141414,           // 受光部分几乎不贡献，全靠 emissive
-        roughness: 1,
-        metalness: 0,
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(offX, 0.02, offZ);
-      mesh.receiveShadow = true;
-      mesh.userData.keepSeparate = true;
-      mesh.name = 'satelliteGround';
-      scene.add(mesh);
-
+    // ① 先加载 512 模糊层（83KB，秒出）
+    loader.load('satellite/town_512.jpg', (lowTex) => {
+      applyTex(lowTex);
       satelliteReady = true;
+      console.log('[CityRealm] 卫星地面（快速层）已就位 83KB');
+      resolve(true);   // 立即让 main 继续，游戏能玩
 
-      // ── 叠加高精度中心层（覆盖玩家主要活动区，近距离不糊） ──
-      const hloader = new THREE.TextureLoader();
-      hloader.load(HIRES.url, (htex) => {
-        htex.colorSpace = THREE.SRGBColorSpace;
-        htex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        htex.minFilter = THREE.LinearMipmapLinearFilter;
-        htex.magFilter = THREE.LinearFilter;
-        htex.generateMipmaps = true;
-        const hgeo = new THREE.PlaneGeometry(HIRES.widthM, HIRES.heightM);
-        hgeo.rotateX(-Math.PI / 2);
-        const hmat = new THREE.MeshStandardMaterial({
-          map: htex, emissiveMap: htex, emissive: 0xffffff,
-          emissiveIntensity: 0.86, color: 0x141414, roughness: 1, metalness: 0,
-        });
-        const hmesh = new THREE.Mesh(hgeo, hmat);
-        hmesh.position.set(HIRES.offsetX, 0.035, HIRES.offsetZ);  // 略高于底图
-        hmesh.receiveShadow = true;
-        hmesh.userData.keepSeparate = true;
-        hmesh.name = 'satelliteHires';
-        scene.add(hmesh);
-        console.log('[CityRealm] 高精度中心层已就位（zoom19 407m）');
+      // ② 后台加载高清层，替换掉
+      loader.load(SATELLITE.url, (hiTex) => {
+        applyTex(hiTex);
+        console.log('[CityRealm] 卫星地面（高清层 2.3MB）已升级');
+
+        // ③ 中心高精度层
+        loader.load(HIRES.url, (htex) => {
+          htex.colorSpace = THREE.SRGBColorSpace;
+          htex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+          htex.minFilter = THREE.LinearMipmapLinearFilter;
+          htex.magFilter = THREE.LinearFilter;
+          htex.generateMipmaps = true;
+          const hgeo = new THREE.PlaneGeometry(HIRES.widthM, HIRES.heightM);
+          hgeo.rotateX(-Math.PI / 2);
+          const hmat = new THREE.MeshStandardMaterial({
+            map: htex, emissiveMap: htex, emissive: 0xffffff,
+            emissiveIntensity: 0.86, color: 0x141414, roughness: 1, metalness: 0,
+          });
+          const hmesh = new THREE.Mesh(hgeo, hmat);
+          hmesh.position.set(HIRES.offsetX, 0.035, HIRES.offsetZ);
+          hmesh.receiveShadow = true;
+          hmesh.userData.keepSeparate = true;
+          hmesh.name = 'satelliteHires';
+          scene.add(hmesh);
+          console.log('[CityRealm] 高精度中心层已就位');
+        }, undefined, () => {});
+      }, undefined, () => {
+        console.warn('[CityRealm] 高清层加载失败，保留快速层');
       });
-
-      resolve(true);
-    }, undefined, () => {
-      console.warn('[CityRealm] 卫星图加载失败，回退到程序地形');
+    }, undefined, (err) => {
+      // 快速层也失败 → 用程序地形兜底
+      console.warn('[CityRealm] 卫星图加载失败，使用程序地形');
       resolve(false);
     });
   });
@@ -1630,6 +1647,18 @@ function updatePlayer(dt) {
 
   // 检查附近店铺
   checkNearbyShop();
+  // 检查地标（10 米内）
+  if (progressSys && progressSys._lmCooldown !== true) {
+    const p = playerRoot.position;
+    for (const lm of CITY.landmarks) {
+      if (Math.hypot(p.x - lm.x, p.z - lm.z) < 15) {
+        progressSys.reportVisitLandmark(lm.name);
+        progressSys._lmCooldown = true;
+        setTimeout(() => { progressSys._lmCooldown = false; }, 5000);
+        break;
+      }
+    }
+  }
 }
 
 // 查询某坐标最近的街道名
@@ -1671,6 +1700,7 @@ const locEl = $('#hud-loc');
 
 let nearestRoadName = '中山路';
 
+let _lastRoadReport = 0;
 function checkNearbyShop() {
   const p = playerRoot.position;
   let best = null, bestD = 1e9;
@@ -1707,6 +1737,11 @@ function checkNearbyShop() {
     }
     if (bn && bd < 40) nearestRoadName = bn;
     locEl.textContent = nearestRoadName;
+    // 上报走过的街（限流）
+    if (progressSys && Date.now() - _lastRoadReport > 3000) {
+      _lastRoadReport = Date.now();
+      progressSys.reportVisitRoad(nearestRoadName);
+    }
   }
 }
 
@@ -1814,6 +1849,7 @@ function gameClock() {
 // 店铺弹窗
 // ═══════════════════════════════════════════════
 function openShop(shop) {
+  if (progressSys) progressSys.reportVisitShop(shop);
   if (sound && sound.enabled) sound.shopBell();
   const rows = shop.goods.map((g, i) => `
     <div class="goods-row">
@@ -2694,6 +2730,7 @@ function continueBoot2() {
     onPay: (fare, ride) => {
       toast('已付车费 ¥' + fare + ' 给' + ride.driver.name, 'ok');
       if (sound && sound.enabled) sound.purchase();
+      if (progressSys) progressSys.reportRide();
     },
   });
 
@@ -2711,12 +2748,23 @@ function continueBoot2() {
     onNote: (t) => {},
     onFinish: () => {},
   });
+  progressSys = new ProgressSystem({
+    onExp: () => {},
+    onLevelUp: () => {},
+    onTaskUpdate: () => {},
+  });
+  progressUI = new ProgressUI({
+    progress: progressSys,
+    onToast: (m, k) => toast(m, k),
+  });
+
   heliUI = new HeliUI({
     heli: helicopter,
     onToast: (m, k) => toast(m, k),
     onPay: (price, tour) => {
       toast('已付观光费 ¥' + price + ' · ' + tour.name, 'ok');
       if (sound && sound.enabled) sound.purchase();
+      if (progressSys) progressSys.reportTour();
     },
   });
 
@@ -2794,7 +2842,16 @@ function continueBoot2() {
   });
   window.__CRToast = toast;
   orderSystem.on('status', (o) => { if (navUI) navUI.onOrderUpdate(o); });
-  orderSystem.on('created', (o) => { if (navUI) navUI.onOrderUpdate(o); });
+  orderSystem.on('created', (o) => {
+    if (navUI) navUI.onOrderUpdate(o);
+    if (progressSys) {
+      progressSys.reportOrder(o.items ? o.items.reduce((s2, i) => s2 + i.qty, 0) : 1);
+      // 餐馆订单算吃饭
+      if (o.shop && o.shop.type === 'restaurant' && o.items && o.items[0]) {
+        progressSys.reportEat(o.items[0].name);
+      }
+    }
+  });
   console.log('[CityRealm] 订单与导航系统已就绪');
 
   // ── 账号 / 档案 / 钱包 ──
@@ -2845,4 +2902,4 @@ function continueBoot2() {
 })();
 
 // 泄露一点调试接口（开发方便）
-window.__CR = { STATE, shops, CITY, scene, camera, updateGameTime, sun, hemi, get skyUniforms(){return skyUniforms;}, get streetLife(){return streetLife;}, get sound(){return sound;}, get dialogue(){return dialogue;}, get orderSystem(){return orderSystem;}, get navUI(){return navUI;}, get chatUI(){return chatUI;}, get taxiSystem(){return taxiSystem;}, get taxiUI(){return taxiUI;}, get mapPicker(){return mapPicker;}, get addressBook(){return addressBook;}, get adBoards(){return adBoards;}, get realBuildings(){return realBuildings;}, get helicopter(){return helicopter;}, get heliUI(){return heliUI;}, get addressInfo(){return playerAddressInfo();}, get account(){return account;}, get rtWeather(){return rtWeather;}, drawRoute, clearRoute };
+window.__CR = { STATE, shops, CITY, scene, camera, updateGameTime, sun, hemi, get skyUniforms(){return skyUniforms;}, get streetLife(){return streetLife;}, get sound(){return sound;}, get dialogue(){return dialogue;}, get orderSystem(){return orderSystem;}, get navUI(){return navUI;}, get chatUI(){return chatUI;}, get taxiSystem(){return taxiSystem;}, get taxiUI(){return taxiUI;}, get mapPicker(){return mapPicker;}, get addressBook(){return addressBook;}, get adBoards(){return adBoards;}, get realBuildings(){return realBuildings;}, get helicopter(){return helicopter;}, get heliUI(){return heliUI;}, get progressSys(){return progressSys;}, get progressUI(){return progressUI;}, get addressInfo(){return playerAddressInfo();}, get account(){return account;}, get rtWeather(){return rtWeather;}, drawRoute, clearRoute };
