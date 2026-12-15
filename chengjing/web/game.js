@@ -13,6 +13,8 @@ import { RealTimeWeather, WMO_CODES } from './realtime-weather.js';
 import { Account } from './account.js';
 import { PaymentUI } from './payment-ui.js';
 import { ChatUI } from './chat-ui.js';
+import { TaxiSystem } from './taxi-system.js';
+import { TaxiUI } from './taxi-ui.js';
 import CITY from './city-data.js';
 
 const $ = (s) => document.querySelector(s);
@@ -51,6 +53,8 @@ let account = null;
 let clockUITimer = null;
 let paymentUI = null;
 let chatUI = null;
+let taxiSystem = null;
+let taxiUI = null;
 let API_BASE = '';
 
 // 弹窗状态（必须在任何函数引用前声明，否则主循环里会触发 TDZ 错误）
@@ -1517,6 +1521,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'escape') closeModal();
   if (k === 'c') toggleCam();
   if (k === 'n') { if (navUI) navUI.toggle(); e.preventDefault(); }
+  if (k === 't') { if (taxiUI) taxiUI.open(); e.preventDefault(); }
 });
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
@@ -1823,6 +1828,7 @@ document.querySelectorAll('.hud-actions button').forEach((btn) => {
   btn.addEventListener('click', () => {
     const p = btn.dataset.panel;
     if (p === 'nav') { if (navUI) navUI.toggle(); return; }
+    if (p === 'taxi') { if (taxiUI) taxiUI.open(); return; }
     if (p === 'land') openLandPanel();
     else if (p === 'orders') openOrdersPanel();
     else if (p === 'jobs') openJobsPanel();
@@ -2475,6 +2481,7 @@ function animate() {
     updateGameTime(dt);
     if (streetLife) streetLife.update(dt);
     if (orderSystem) orderSystem.update(dt);
+    if (taxiSystem) taxiSystem.update(dt);
     if (playerRoot && dialogue) {
       if (lifeAudio) lifeAudio.update(dt, STATE.hour, playerRoot.position);
       if (shopCaller) shopCaller.update(dt, playerRoot.position);
@@ -2639,6 +2646,31 @@ function continueBoot2() {
     getToken: () => (account && account.token) || null,
   });
 
+  taxiSystem = new TaxiSystem({
+    scene, playerRoot,
+    getPlayerPos: () => playerRoot.position.clone(),
+    sound, dialogue,
+    onStateChange: (s, ride) => {
+      if (taxiUI) taxiUI._lastState = null;
+    },
+    onBubble: (text, who) => {
+      if (dialogue && taxiSystem.driverMesh) {
+        dialogue.show(text, taxiSystem.driverMesh.position.clone(), 'shop', 3.2);
+      }
+    },
+  });
+
+  taxiUI = new TaxiUI({
+    taxi: taxiSystem,
+    getPlayerPos: () => playerRoot.position.clone(),
+    getAddress: () => playerAddressInfo(),
+    onToast: (msg, kind) => toast(msg, kind),
+    onPay: (fare, ride) => {
+      toast('已付车费 ¥' + fare + ' 给' + ride.driver.name, 'ok');
+      if (sound && sound.enabled) sound.purchase();
+    },
+  });
+
   navUI = new NavigatorUI({
     orderSystem, shops, nav: navigatorSys, playerRoot,
     getPlayerPos: () => playerRoot.position.clone(),
@@ -2753,4 +2785,4 @@ function continueBoot2() {
 })();
 
 // 泄露一点调试接口（开发方便）
-window.__CR = { STATE, shops, CITY, scene, camera, updateGameTime, sun, hemi, get skyUniforms(){return skyUniforms;}, get streetLife(){return streetLife;}, get sound(){return sound;}, get dialogue(){return dialogue;}, get orderSystem(){return orderSystem;}, get navUI(){return navUI;}, get chatUI(){return chatUI;}, get addressInfo(){return playerAddressInfo();}, get account(){return account;}, get rtWeather(){return rtWeather;}, drawRoute, clearRoute };
+window.__CR = { STATE, shops, CITY, scene, camera, updateGameTime, sun, hemi, get skyUniforms(){return skyUniforms;}, get streetLife(){return streetLife;}, get sound(){return sound;}, get dialogue(){return dialogue;}, get orderSystem(){return orderSystem;}, get navUI(){return navUI;}, get chatUI(){return chatUI;}, get taxiSystem(){return taxiSystem;}, get taxiUI(){return taxiUI;}, get addressInfo(){return playerAddressInfo();}, get account(){return account;}, get rtWeather(){return rtWeather;}, drawRoute, clearRoute };
