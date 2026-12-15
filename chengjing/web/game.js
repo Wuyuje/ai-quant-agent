@@ -17,6 +17,9 @@ import { TaxiSystem } from './taxi-system.js';
 import { TaxiUI } from './taxi-ui.js';
 import { resolveAddress, MapPicker, AddressBook } from './address.js';
 import { AdBoards } from './ad-boards.js';
+import { RealBuildings } from './real-buildings.js';
+import { Helicopter } from './helicopter.js';
+import { HeliUI } from './heli-ui.js';
 import CITY from './city-data.js';
 
 const $ = (s) => document.querySelector(s);
@@ -60,6 +63,9 @@ let taxiUI = null;
 let mapPicker = null;
 let addressBook = null;
 let adBoards = null;
+let realBuildings = null;
+let helicopter = null;
+let heliUI = null;
 let API_BASE = '';
 
 // 弹窗状态（必须在任何函数引用前声明，否则主循环里会触发 TDZ 错误）
@@ -1316,20 +1322,28 @@ function buildPlayer() {
   // 真人比例玩家角色（橙色外套便于辨识）
   playerRoot = createHuman({ role: 'ped', gender: 'm', age: 'adult' });
 
-  // 覆盖上衣颜色为标志性橙色
+  // 覆盖上衣颜色为标志性橙色（玩家辨识）
   const orangeMat = new THREE.MeshStandardMaterial({ color: 0xe8763c, roughness: 0.8 });
-  playerRoot.userData.torso.material = orangeMat;
-  playerRoot.userData.armL.children[0].material = orangeMat;
-  playerRoot.userData.armL.children[1].material = orangeMat;
-  playerRoot.userData.armR.children[0].material = orangeMat;
-  playerRoot.userData.armR.children[1].material = orangeMat;
+  const u = playerRoot.userData;
+  if (u.torso) u.torso.material = orangeMat;
+  // 手臂：armL/armR 是 Group，内含 [shoulder, upper] 两个 Mesh
+  [u.armL, u.armR].forEach((arm) => {
+    if (!arm) return;
+    arm.children.forEach((c) => {
+      if (c.isMesh) c.material = orangeMat;
+    });
+  });
 
-  // 腿/鞋换成深色
+  // 腿换成深色
   const darkPants = new THREE.MeshStandardMaterial({ color: 0x2b3340, roughness: 0.9 });
-  playerRoot.userData.legL.children[0].material = darkPants;
-  playerRoot.userData.legR.children[0].material = darkPants;
-  playerRoot.userData.kneeL.children[0].material = darkPants;
-  playerRoot.userData.kneeR.children[0].material = darkPants;
+  [u.legL, u.legR, u.kneeL, u.kneeR].forEach((g) => {
+    if (!g) return;
+    g.children.forEach((c) => {
+      if (c.isMesh && c.geometry && c.geometry.type !== 'BoxGeometry') {
+        c.material = darkPants;   // 脚是 Box，跳过
+      }
+    });
+  });
 
   // 玩家比普通行人略高一点（辨识度）
   playerRoot.userData.heightScale = 1.03;
@@ -1527,6 +1541,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'c') toggleCam();
   if (k === 'n') { if (navUI) navUI.toggle(); e.preventDefault(); }
   if (k === 't') { if (taxiUI) taxiUI.open(); e.preventDefault(); }
+  if (k === 'h') { if (heliUI) heliUI.open(); e.preventDefault(); }
 });
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
@@ -1834,6 +1849,7 @@ document.querySelectorAll('.hud-actions button').forEach((btn) => {
     const p = btn.dataset.panel;
     if (p === 'nav') { if (navUI) navUI.toggle(); return; }
     if (p === 'taxi') { if (taxiUI) taxiUI.open(); return; }
+    if (p === 'heli') { if (heliUI) heliUI.open(); return; }
     if (p === 'land') openLandPanel();
     else if (p === 'orders') openOrdersPanel();
     else if (p === 'jobs') openJobsPanel();
@@ -2491,6 +2507,7 @@ function animate() {
     if (streetLife) streetLife.update(dt);
     if (orderSystem) orderSystem.update(dt);
     if (taxiSystem) taxiSystem.update(dt);
+    if (helicopter) helicopter.update(dt);
     if (playerRoot && dialogue) {
       if (lifeAudio) lifeAudio.update(dt, STATE.hour, playerRoot.position);
       if (shopCaller) shopCaller.update(dt, playerRoot.position);
@@ -2683,6 +2700,26 @@ function continueBoot2() {
   adBoards = new AdBoards({ scene, apiBase: API_BASE });
   adBoards.start();
 
+  // 真实建筑（OSM）
+  realBuildings = new RealBuildings({ scene });
+  realBuildings.load();
+
+  // 直升机观光
+  helicopter = new Helicopter({
+    scene, camera, playerRoot, sound,
+    onState: () => {},
+    onNote: (t) => {},
+    onFinish: () => {},
+  });
+  heliUI = new HeliUI({
+    heli: helicopter,
+    onToast: (m, k) => toast(m, k),
+    onPay: (price, tour) => {
+      toast('已付观光费 ¥' + price + ' · ' + tour.name, 'ok');
+      if (sound && sound.enabled) sound.purchase();
+    },
+  });
+
   addressBook = new AddressBook();
   mapPicker = new MapPicker({
     scene, camera, canvas,
@@ -2808,4 +2845,4 @@ function continueBoot2() {
 })();
 
 // 泄露一点调试接口（开发方便）
-window.__CR = { STATE, shops, CITY, scene, camera, updateGameTime, sun, hemi, get skyUniforms(){return skyUniforms;}, get streetLife(){return streetLife;}, get sound(){return sound;}, get dialogue(){return dialogue;}, get orderSystem(){return orderSystem;}, get navUI(){return navUI;}, get chatUI(){return chatUI;}, get taxiSystem(){return taxiSystem;}, get taxiUI(){return taxiUI;}, get mapPicker(){return mapPicker;}, get addressBook(){return addressBook;}, get adBoards(){return adBoards;}, get addressInfo(){return playerAddressInfo();}, get account(){return account;}, get rtWeather(){return rtWeather;}, drawRoute, clearRoute };
+window.__CR = { STATE, shops, CITY, scene, camera, updateGameTime, sun, hemi, get skyUniforms(){return skyUniforms;}, get streetLife(){return streetLife;}, get sound(){return sound;}, get dialogue(){return dialogue;}, get orderSystem(){return orderSystem;}, get navUI(){return navUI;}, get chatUI(){return chatUI;}, get taxiSystem(){return taxiSystem;}, get taxiUI(){return taxiUI;}, get mapPicker(){return mapPicker;}, get addressBook(){return addressBook;}, get adBoards(){return adBoards;}, get realBuildings(){return realBuildings;}, get helicopter(){return helicopter;}, get heliUI(){return heliUI;}, get addressInfo(){return playerAddressInfo();}, get account(){return account;}, get rtWeather(){return rtWeather;}, drawRoute, clearRoute };
