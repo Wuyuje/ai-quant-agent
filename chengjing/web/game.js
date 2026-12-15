@@ -2735,11 +2735,14 @@ function continueBoot2() {
   });
 
   adBoards = new AdBoards({ scene, apiBase: API_BASE });
-  adBoards.start();
+
+  // 延迟 2 秒再拉广告（不阻塞加载）
+  setTimeout(() => adBoards.start(), 2000);
 
   // 真实建筑（OSM）
   realBuildings = new RealBuildings({ scene });
-  realBuildings.load();
+  // 延迟加载真实建筑，不阻塞主流程
+  setTimeout(() => realBuildings.load(), 1500);
 
   // 直升机观光
   helicopter = new Helicopter({

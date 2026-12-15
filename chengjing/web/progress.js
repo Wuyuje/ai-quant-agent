@@ -10,19 +10,19 @@ import * as THREE from './vendor/three.module.js';
 // ── 等级配置 ──
 export const LEVELS = [
   { lv: 1, exp: 0, title: '外来人', desc: '刚到镇雄' },
-  { lv: 2, exp: 100, title: '街坊', desc: '开始认路' },
-  { lv: 3, exp: 300, title: '熟客', desc: '店家记得你' },
-  { lv: 4, exp: 700, title: '本地人', desc: '哪条巷子都熟' },
-  { lv: 5, exp: 1500, title: '老镇雄', desc: '能给人指路' },
-  { lv: 6, exp: 3000, title: '城里人', desc: '人人都认识你' },
+  { lv: 2, exp: 40, title: '街坊', desc: '开始认路' },
+  { lv: 3, exp: 120, title: '熟客', desc: '店家记得你' },
+  { lv: 4, exp: 280, title: '本地人', desc: '哪条巷子都熟' },
+  { lv: 5, exp: 600, title: '老镇雄', desc: '能给人指路' },
+  { lv: 6, exp: 1200, title: '城里人', desc: '人人都认识你' },
 ];
 
 // ── 每日任务池 ──
 const DAILY_TASKS = [
-  { id: 'visit3', name: '逛三家店', desc: '今天走进 3 家不同的店', target: 3, exp: 30, reward: 10 },
-  { id: 'eat1', name: '吃一顿饭', desc: '在餐馆买一份吃的', target: 1, exp: 25, reward: 8 },
+  { id: 'visit3', name: '逛三家店', desc: '今天走进 3 家不同的店', target: 3, exp: 40, reward: 15 },
+  { id: 'eat1', name: '吃一顿饭', desc: '在餐馆买一份吃的', target: 1, exp: 30, reward: 12 },
   { id: 'ride1', name: '坐一次车', desc: '打车或坐摩的', target: 1, exp: 20, reward: 5 },
-  { id: 'landmark2', name: '看看地标', desc: '走到 2 个地标附近', target: 2, exp: 25, reward: 8 },
+  { id: 'landmark2', name: '看看地标', desc: '走到 2 个地标附近', target: 2, exp: 35, reward: 12 },
   { id: 'buy5', name: '买点东西', desc: '今天买满 5 件商品', target: 5, exp: 30, reward: 12 },
   { id: 'tour1', name: '空中看看', desc: '坐一次直升机观光', target: 1, exp: 40, reward: 15 },
   { id: 'photo3', name: '走走看看', desc: '走过 3 条不同的街', target: 3, exp: 20, reward: 5 },
@@ -91,7 +91,7 @@ export class ProgressSystem {
     this._bump('visit3', 1);
     // 首次到店有经验
     if (this.data.visitedShops[shop.id] === 1) {
-      this._addExp(5, `第一次到「${shop.name}」`);
+      this._addExp(12, `第一次到「${shop.name}」`);
       this.onCollect('shop', shop.name);
     }
     this._save();
@@ -102,7 +102,7 @@ export class ProgressSystem {
     if (!this.data.visitedRoads[roadName]) {
       this.data.visitedRoads[roadName] = true;
       this._bump('photo3', 1);
-      this._addExp(3);
+      this._addExp(8);
       this._save();
     }
   }
@@ -112,7 +112,7 @@ export class ProgressSystem {
     if (!this.data.visitedLandmarks[name]) {
       this.data.visitedLandmarks[name] = true;
       this._bump('landmark2', 1);
-      this._addExp(10, `到了${name}`);
+      this._addExp(20, `到了${name}`);
       this.onCollect('landmark', name);
       this._save();
     }
@@ -122,7 +122,7 @@ export class ProgressSystem {
     this.data.eatenDishes[dishName] = (this.data.eatenDishes[dishName] || 0) + 1;
     this._bump('eat1', 1);
     if (this.data.eatenDishes[dishName] === 1) {
-      this._addExp(8, `第一次吃「${dishName}」`);
+      this._addExp(15, `第一次吃「${dishName}」`);
       this.onCollect('dish', dishName);
     }
     this._save();
@@ -131,14 +131,14 @@ export class ProgressSystem {
   reportRide() {
     this.data.totalRides++;
     this._bump('ride1', 1);
-    this._addExp(5);
+    this._addExp(12);
     this._save();
   }
 
   reportTour() {
     this.data.totalTours++;
     this._bump('tour1', 1);
-    this._addExp(15);
+    this._addExp(30);
     this._save();
   }
 
