@@ -1572,3 +1572,60 @@ kbd {
 @media (max-width: 720px) {
   .taxi-panel { bottom: 8px; width: calc(100vw - 16px); }
 }
+
+/* ══════ 地址选点 / 地址簿 ══════ */
+.addr-actions { display: flex; gap: 8px; margin: 8px 0; }
+.addr-act {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 9px; border-radius: 2px;
+  border: 1px solid var(--line); background: var(--fog-2);
+  color: var(--ink-soft); font-size: .76rem; font-family: inherit; cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.addr-act:hover { border-color: var(--stone); background: #fff; }
+.addr-act svg { flex: none; }
+
+.addr-book {
+  display: flex; flex-direction: column; gap: 5px;
+  margin: 8px 0; padding: 8px;
+  background: rgba(92,115,97,.05); border: 1px solid var(--line); border-radius: 2px;
+}
+.addr-book-item {
+  display: flex; align-items: baseline; gap: 8px; text-align: left;
+  padding: 7px 9px; border-radius: 2px;
+  border: 1px solid transparent; background: transparent;
+  font-family: inherit; cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.addr-book-item:hover { background: #fff; border-color: var(--line); }
+.addr-book-item b {
+  flex: none; font-size: .72rem; color: var(--clay);
+  padding: 1px 6px; border-radius: 2px;
+  background: rgba(168,91,60,.1);
+}
+.addr-book-item span {
+  flex: 1; font-size: .74rem; color: var(--stone);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 地图选点提示 */
+.map-pick-hint {
+  position: fixed; left: 50%; top: 88px; transform: translateX(-50%);
+  z-index: 1500;
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 16px;
+  background: rgba(20,32,38,.96);
+  border: 1px solid rgba(217,86,58,.5);
+  border-radius: 3px;
+  color: var(--fog); font-size: .84rem;
+  box-shadow: 0 16px 40px -18px rgba(0,0,0,.85);
+  animation: toastIn .3s cubic-bezier(.2,.9,.25,1);
+  pointer-events: auto;
+}
+.map-pick-hint svg { color: #d9563a; flex: none; }
+.map-pick-hint button {
+  padding: 5px 12px; border-radius: 2px;
+  border: 1px solid rgba(232,228,220,.24); background: transparent;
+  color: rgba(232,228,220,.8); font-size: .74rem; font-family: inherit; cursor: pointer;
+}
+.map-pick-hint button:hover { background: rgba(232,228,220,.1); }

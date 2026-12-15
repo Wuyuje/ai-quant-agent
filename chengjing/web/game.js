@@ -15,6 +15,7 @@ import { PaymentUI } from './payment-ui.js';
 import { ChatUI } from './chat-ui.js';
 import { TaxiSystem } from './taxi-system.js';
 import { TaxiUI } from './taxi-ui.js';
+import { resolveAddress, MapPicker, AddressBook } from './address.js';
 import CITY from './city-data.js';
 
 const $ = (s) => document.querySelector(s);
@@ -55,6 +56,8 @@ let paymentUI = null;
 let chatUI = null;
 let taxiSystem = null;
 let taxiUI = null;
+let mapPicker = null;
+let addressBook = null;
 let API_BASE = '';
 
 // 弹窗状态（必须在任何函数引用前声明，否则主循环里会触发 TDZ 错误）
@@ -2186,6 +2189,10 @@ function lerpColor(a, b, t) {
 // ═══════════════════════════════════════════════
 function playerAddressInfo() {
   if (!playerRoot) return { label: '未知位置', detail: '', full: '镇雄县乌峰镇' };
+  return resolveAddress(playerRoot.position, { roadSegments, landmarks: CITY.landmarks });
+}
+
+function _legacyAddressInfo() {
   const p = playerRoot.position;
 
   // 找最近的街道
@@ -2671,6 +2678,15 @@ function continueBoot2() {
     },
   });
 
+  addressBook = new AddressBook();
+  mapPicker = new MapPicker({
+    scene, camera, canvas,
+    roadSegments,
+    landmarks: CITY.landmarks,
+    cityRadius: CITY_R,
+    getPlayerPos: () => playerRoot.position.clone(),
+  });
+
   navUI = new NavigatorUI({
     orderSystem, shops, nav: navigatorSys, playerRoot,
     getPlayerPos: () => playerRoot.position.clone(),
@@ -2678,6 +2694,8 @@ function continueBoot2() {
     clearRoute: () => clearRoute(),
     payment: paymentUI,
     chat: chatUI,
+    mapPicker,
+    addressBook,
     getAddress: () => playerAddressInfo(),
     onOrderCreated: async ({ localOrder, shop, items, mode, address }) => {
       if (!account || !account.user) {
@@ -2785,4 +2803,4 @@ function continueBoot2() {
 })();
 
 // 泄露一点调试接口（开发方便）
-window.__CR = { STATE, shops, CITY, scene, camera, updateGameTime, sun, hemi, get skyUniforms(){return skyUniforms;}, get streetLife(){return streetLife;}, get sound(){return sound;}, get dialogue(){return dialogue;}, get orderSystem(){return orderSystem;}, get navUI(){return navUI;}, get chatUI(){return chatUI;}, get taxiSystem(){return taxiSystem;}, get taxiUI(){return taxiUI;}, get addressInfo(){return playerAddressInfo();}, get account(){return account;}, get rtWeather(){return rtWeather;}, drawRoute, clearRoute };
+window.__CR = { STATE, shops, CITY, scene, camera, updateGameTime, sun, hemi, get skyUniforms(){return skyUniforms;}, get streetLife(){return streetLife;}, get sound(){return sound;}, get dialogue(){return dialogue;}, get orderSystem(){return orderSystem;}, get navUI(){return navUI;}, get chatUI(){return chatUI;}, get taxiSystem(){return taxiSystem;}, get taxiUI(){return taxiUI;}, get mapPicker(){return mapPicker;}, get addressBook(){return addressBook;}, get addressInfo(){return playerAddressInfo();}, get account(){return account;}, get rtWeather(){return rtWeather;}, drawRoute, clearRoute };

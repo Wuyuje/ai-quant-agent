@@ -481,9 +481,20 @@ export class NavigatorUI {
           </div>
           <button class="addr-change" id="addr-change">改</button>
         </div>
+        <div class="addr-actions">
+          <button class="addr-act" id="addr-pick">
+            ${svgIcon('M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z', 14)}
+            地图选点
+          </button>
+          <button class="addr-act" id="addr-save">
+            ${svgIcon('M5 3h14v18l-7-4-7 4z', 14)}
+            存为常用
+          </button>
+        </div>
+        <div class="addr-book" id="addr-book" hidden></div>
         <input id="addr-input" type="text" value="" placeholder="补充门牌/楼栋（可选）" />
       </div>
-      <p class="addr-note">下单将使用你当前在游戏中的位置作为收货地址</p>
+      <p class="addr-note" id="addr-note">下单将使用你当前在游戏中的位置作为收货地址</p>
       <div class="detail-buybar">
         <div class="buybar-sum">
           <span>合计</span>
@@ -493,17 +504,90 @@ export class NavigatorUI {
       </div>
     `;
 
-    // 填入我的当前位置
-    (() => {
-      const info = this.getAddress();
+    // ── 收货地址：当前位置 / 地图选点 / 地址簿 ──
+    let chosenAddr = null;   // { label, detail, full, x, z, source }
+    const renderAddr = (info, source) => {
+      chosenAddr = { ...info, source };
       const nEl = $('#addr-myname'); const dEl = $('#addr-mydetail');
       if (nEl) nEl.textContent = info.label || '我的位置';
       if (dEl) dEl.textContent = info.detail || '';
-      if ($('#addr-input')) $('#addr-input').value = info.note || '';
-    })();
+      const note = $('#addr-note');
+      if (note) {
+        note.textContent = source === 'map' ? '已在地图上选点，下单将送到该位置'
+          : source === 'book' ? '使用地址簿中的地址'
+          : '下单将使用你当前在游戏中的位置';
+      }
+    };
+
+    // 初始：当前位置
+    renderAddr(this.getAddress(), 'current');
+
+    // 地址簿渲染
+    const renderBook = () => {
+      const box = $('#addr-book');
+      if (!box || !this.addressBook) return;
+      const list = this.addressBook.list();
+      if (!list.length) { box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = list.map((it) => `
+        <button class="addr-book-item" data-id="${it.id}">
+          <b>${it.tag || '常用'}</b>
+          <span>${it.detail || it.full}</span>
+        </button>
+      `).join('');
+      box.querySelectorAll('.addr-book-item').forEach((b) => {
+        b.addEventListener('click', () => {
+          const it = this.addressBook.list().find((x) => x.id === b.dataset.id);
+          if (!it) return;
+          renderAddr({ label: it.label, detail: it.detail, full: it.full, coords: { x: it.x, z: it.z } }, 'book');
+          this._toast('已选择：' + (it.tag || it.full));
+        });
+      });
+    };
+    renderBook();
+
+    // 改 → 回到当前位置
     if ($('#addr-change')) {
       $('#addr-change').addEventListener('click', () => {
-        this._toast('移动角色到新位置后再下单即可更换收货点');
+        renderAddr(this.getAddress(), 'current');
+        this._toast('已切回当前位置');
+      });
+    }
+
+    // 地图选点
+    if ($('#addr-pick')) {
+      $('#addr-pick').addEventListener('click', () => {
+        if (!this.mapPicker) { this._toast('地图选点未就绪', 'warn'); return; }
+        this.closeDetail();
+        this.toggle(false);
+        this.mapPicker.onCancel = () => this._toast('已取消选点');
+        this.mapPicker.start((pos, info) => {
+          this.mapPicker.stop();
+          renderAddr(info, 'map');
+          // 重新打开结算
+          this.openCheckout(shopIds);
+          this._toast('已选择：' + info.detail);
+        });
+        this._toast('点击地面选择收货位置');
+      });
+    }
+
+    // 存为常用
+    if ($('#addr-save')) {
+      $('#addr-save').addEventListener('click', () => {
+        if (!this.addressBook) { this._toast('地址簿未就绪', 'warn'); return; }
+        const info = chosenAddr || this.getAddress();
+        const x = info.coords?.x ?? info.x ?? 0;
+        const z = info.coords?.z ?? info.z ?? 0;
+        const tag = prompt('给这个地址起个名字（如：家 / 公司 / 学校）', '常用');
+        if (!tag) return;
+        try {
+          this.addressBook.add({
+            tag, label: info.label, detail: info.detail, full: info.full, x, z,
+          });
+          this._toast('已保存到地址簿');
+          renderBook();
+        } catch (e) { this._toast(e.message, 'warn'); }
       });
     }
 
@@ -523,7 +607,7 @@ export class NavigatorUI {
     });
 
     $('#act-place-order').addEventListener('click', async () => {
-      const info = this.getAddress();
+      const info = chosenAddr || this.getAddress();
       const extra = $('#addr-input') ? $('#addr-input').value.trim() : '';
       const addr = extra ? `${info.full} ${extra}` : info.full;
       const items = this.cart.map((i) => ({ name: i.name, price: i.price, qty: i.qty }));
