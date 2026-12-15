@@ -16,6 +16,7 @@ import { ChatUI } from './chat-ui.js';
 import { TaxiSystem } from './taxi-system.js';
 import { TaxiUI } from './taxi-ui.js';
 import { resolveAddress, MapPicker, AddressBook } from './address.js';
+import { AdBoards } from './ad-boards.js';
 import CITY from './city-data.js';
 
 const $ = (s) => document.querySelector(s);
@@ -58,6 +59,7 @@ let taxiSystem = null;
 let taxiUI = null;
 let mapPicker = null;
 let addressBook = null;
+let adBoards = null;
 let API_BASE = '';
 
 // 弹窗状态（必须在任何函数引用前声明，否则主循环里会触发 TDZ 错误）
@@ -2678,6 +2680,9 @@ function continueBoot2() {
     },
   });
 
+  adBoards = new AdBoards({ scene, apiBase: API_BASE });
+  adBoards.start();
+
   addressBook = new AddressBook();
   mapPicker = new MapPicker({
     scene, camera, canvas,
@@ -2803,4 +2808,4 @@ function continueBoot2() {
 })();
 
 // 泄露一点调试接口（开发方便）
-window.__CR = { STATE, shops, CITY, scene, camera, updateGameTime, sun, hemi, get skyUniforms(){return skyUniforms;}, get streetLife(){return streetLife;}, get sound(){return sound;}, get dialogue(){return dialogue;}, get orderSystem(){return orderSystem;}, get navUI(){return navUI;}, get chatUI(){return chatUI;}, get taxiSystem(){return taxiSystem;}, get taxiUI(){return taxiUI;}, get mapPicker(){return mapPicker;}, get addressBook(){return addressBook;}, get addressInfo(){return playerAddressInfo();}, get account(){return account;}, get rtWeather(){return rtWeather;}, drawRoute, clearRoute };
+window.__CR = { STATE, shops, CITY, scene, camera, updateGameTime, sun, hemi, get skyUniforms(){return skyUniforms;}, get streetLife(){return streetLife;}, get sound(){return sound;}, get dialogue(){return dialogue;}, get orderSystem(){return orderSystem;}, get navUI(){return navUI;}, get chatUI(){return chatUI;}, get taxiSystem(){return taxiSystem;}, get taxiUI(){return taxiUI;}, get mapPicker(){return mapPicker;}, get addressBook(){return addressBook;}, get adBoards(){return adBoards;}, get addressInfo(){return playerAddressInfo();}, get account(){return account;}, get rtWeather(){return rtWeather;}, drawRoute, clearRoute };

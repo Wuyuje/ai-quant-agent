@@ -508,3 +508,16 @@ section { padding: clamp(60px, 9vw, 120px) var(--gutter); }
   * { animation: none !important; transition-duration: .01ms !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+
+/* 商家入驻按钮 */
+.btn-merchant {
+  background: transparent !important;
+  color: var(--clay) !important;
+  border: 1px solid rgba(168,91,60,.4) !important;
+  margin-right: 8px;
+}
+.btn-merchant:hover {
+  background: rgba(168,91,60,.08) !important;
+  border-color: var(--clay) !important;
+}

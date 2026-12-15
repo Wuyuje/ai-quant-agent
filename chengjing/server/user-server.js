@@ -21,6 +21,8 @@ const { ethers } = require('ethers');
 const { TradeGateway, ST, ST_LABEL, FEE_RULES } = require('./trade-gateway');
 const multer = require('multer');
 const { mountChat } = require('./chat-service');
+const { mountMerchant } = require('./merchant-service');
+const { mountAds } = require('./ad-service');
 
 const app = express();
 const PORT = process.env.PORT || 10002;
@@ -567,6 +569,17 @@ const chatExports = mountChat(app, {
   authRequired, fail, ok, DATA_DIR, express, upload, videoUpload,
 });
 console.log('[CityRealm] 聊天服务已挂载');
+
+// ═══════════════════════════════════════════════
+// 商家入驻 + 广告位
+// ═══════════════════════════════════════════════
+const merchantSvc = mountMerchant(app, { authRequired, fail, ok, DATA_DIR });
+const adSvc = mountAds(app, { authRequired, fail, ok, DATA_DIR });
+console.log('[CityRealm] 商家服务已挂载');
+console.log('[CityRealm] 广告位服务已挂载');
+
+// 对外暴露给交易网关用
+app.use((req, res, next) => { req._merchantStore = merchantSvc.store; next(); });
 
 // ═══════════════════════════════════════════════
 // 同端口提供前端静态文件（SERVE_WEB=1 时启用）

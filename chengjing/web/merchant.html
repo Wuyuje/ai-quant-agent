@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>城境 · 商家中心</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="merchant.css" />
+</head>
+<body class="mch-body">
+
+<header class="mch-nav">
+  <div class="mch-brand">
+    <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+      <path d="M4 26 L16 6 L28 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M9 26 L16 15 L23 26" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" opacity=".5"/>
+    </svg>
+    <span><b>城境</b><i>商家中心</i></span>
+  </div>
+  <nav class="mch-tabs">
+    <button class="mch-tab active" data-tab="overview">概览</button>
+    <button class="mch-tab" data-tab="goods">商品</button>
+    <button class="mch-tab" data-tab="ads">广告位</button>
+    <button class="mch-tab" data-tab="orders">订单</button>
+  </nav>
+  <div class="mch-user">
+    <span id="mch-user-name">未登录</span>
+    <button id="mch-logout">退出</button>
+  </div>
+</header>
+
+<main class="mch-main">
+
+  <!-- 未入驻：申请表单 -->
+  <section class="mch-page" id="page-apply" hidden>
+    <div class="mch-card mch-apply">
+      <h1>入驻城境</h1>
+      <p class="mch-lead">在镇雄的 3D 地图上开一家店，顾客下单，货款直接进你的账户。平台只收服务费。</p>
+
+      <div class="mch-form">
+        <label class="mch-field">
+          <span>店铺名称 *</span>
+          <input id="ap-name" type="text" placeholder="如：老李酸汤鱼" maxlength="20" />
+        </label>
+        <label class="mch-field">
+          <span>经营类型 *</span>
+          <select id="ap-type">
+            <option value="supermarket">超市（服务费 2%）</option>
+            <option value="restaurant" selected>餐馆（服务费 5%）</option>
+            <option value="pharmacy">药房（服务费 3%）</option>
+            <option value="delivery">快递（服务费 3%）</option>
+            <option value="school">培训（服务费 6%）</option>
+            <option value="bank">银行（免费）</option>
+          </select>
+        </label>
+        <label class="mch-field">
+          <span>店铺地址 *</span>
+          <input id="ap-addr" type="text" placeholder="如：镇雄县乌峰镇中山路 88 号" maxlength="60" />
+        </label>
+        <label class="mch-field">
+          <span>联系电话</span>
+          <input id="ap-phone" type="tel" placeholder="方便顾客联系" maxlength="20" />
+        </label>
+        <label class="mch-field">
+          <span>负责人姓名</span>
+          <input id="ap-owner" type="text" placeholder="选填" maxlength="20" />
+        </label>
+        <label class="mch-field mch-field-wide">
+          <span>营业执照编号（选填，正式上线需核验）</span>
+          <input id="ap-license" type="text" placeholder="统一社会信用代码" maxlength="30" />
+        </label>
+      </div>
+
+      <p class="mch-err" id="ap-err" hidden></p>
+      <button class="mch-btn primary" id="ap-submit">提交入驻申请</button>
+      <p class="mch-note">提交后由平台审核，通常 1 个工作日内完成。</p>
+    </div>
+  </section>
+
+  <!-- 待审核 -->
+  <section class="mch-page" id="page-pending" hidden>
+    <div class="mch-card mch-center">
+      <div class="mch-pending-icon">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h2>审核中</h2>
+      <p id="pending-shop" class="mch-lead"></p>
+      <p class="mch-note">平台正在审核你的资料，完成后会通知你。</p>
+    </div>
+  </section>
+
+  <!-- 概览 -->
+  <section class="mch-page" id="page-overview" hidden>
+    <div class="mch-shop-head">
+      <div>
+        <h1 id="ov-name">店铺</h1>
+        <p id="ov-meta" class="mch-lead"></p>
+      </div>
+      <div class="mch-switch">
+        <span>营业状态</span>
+        <button class="mch-toggle" id="ov-toggle"><i></i></button>
+        <b id="ov-open-text">营业中</b>
+      </div>
+    </div>
+
+    <div class="mch-stats" id="ov-stats"></div>
+
+    <div class="mch-card">
+      <h3>店铺设置</h3>
+      <div class="mch-form mch-form-row">
+        <label class="mch-field">
+          <span>开门时间</span>
+          <input id="ov-open" type="number" min="0" max="23" value="8" />
+        </label>
+        <label class="mch-field">
+          <span>关门时间</span>
+          <input id="ov-close" type="number" min="0" max="24" value="21" />
+        </label>
+        <label class="mch-field mch-field-wide">
+          <span>店内公告（顾客能看到）</span>
+          <input id="ov-announce" type="text" maxlength="100" placeholder="如：今日鲈鱼到货，满100减15" />
+        </label>
+      </div>
+      <button class="mch-btn" id="ov-save">保存设置</button>
+    </div>
+
+    <div class="mch-card">
+      <h3>收款方式</h3>
+      <p class="mch-note">顾客的钱直接付给你，不经过平台。填写你的收款信息，顾客下单后能看到。</p>
+      <div class="mch-form mch-form-row">
+        <label class="mch-field">
+          <span>收款渠道</span>
+          <select id="pay-channel">
+            <option value="wechat">微信</option>
+            <option value="alipay">支付宝</option>
+          </select>
+        </label>
+        <label class="mch-field">
+          <span>收款人 / 账户名</span>
+          <input id="pay-name" type="text" placeholder="如：老李酸汤鱼" maxlength="30" />
+        </label>
+      </div>
+      <button class="mch-btn" id="pay-save">保存收款信息</button>
+    </div>
+  </section>
+
+  <!-- 商品 -->
+  <section class="mch-page" id="page-goods" hidden>
+    <div class="mch-page-head">
+      <h1>商品管理</h1>
+      <button class="mch-btn primary" id="goods-add">+ 新增商品</button>
+    </div>
+    <div class="mch-goods-list" id="goods-list"></div>
+  </section>
+
+  <!-- 广告位 -->
+  <section class="mch-page" id="page-ads" hidden>
+    <div class="mch-page-head">
+      <h1>广告位</h1>
+      <p class="mch-note">在城里显眼位置打广告，顾客逛街时能看到你的店。</p>
+    </div>
+    <div class="mch-card">
+      <p class="mch-section-label">套餐价格</p>
+      <div class="mch-packages" id="ad-packages"></div>
+    </div>
+    <div class="mch-card">
+      <p class="mch-section-label">我的广告</p>
+      <div id="ad-mine"></div>
+    </div>
+    <p class="mch-section-label">可选广告位</p>
+    <div class="mch-slots" id="ad-slots"></div>
+  </section>
+
+  <!-- 订单 -->
+  <section class="mch-page" id="page-orders" hidden>
+    <h1>订单</h1>
+    <div class="mch-card mch-center">
+      <p class="mch-lead">订单功能将在顾客端接入后显示</p>
+      <p class="mch-note">目前顾客下单会实时推送到这里</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- 商品编辑弹窗 -->
+<div class="mch-modal" id="goods-modal" hidden>
+  <div class="mch-modal-card">
+    <h3 id="gm-title">新增商品</h3>
+    <div class="mch-form">
+      <label class="mch-field"><span>商品名称 *</span><input id="gm-name" type="text" maxlength="40" /></label>
+      <div class="mch-form-row">
+        <label class="mch-field"><span>价格（元）*</span><input id="gm-price" type="number" step="0.01" min="0.01" /></label>
+        <label class="mch-field"><span>单位</span><input id="gm-unit" type="text" value="份" maxlength="8" /></label>
+        <label class="mch-field"><span>库存</span><input id="gm-stock" type="number" min="0" value="10" /></label>
+      </div>
+      <label class="mch-field"><span>描述</span><input id="gm-desc" type="text" maxlength="200" /></label>
+    </div>
+    <p class="mch-err" id="gm-err" hidden></p>
+    <div class="mch-modal-actions">
+      <button class="mch-btn" id="gm-cancel">取消</button>
+      <button class="mch-btn primary" id="gm-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 广告购买弹窗 -->
+<div class="mch-modal" id="ad-modal" hidden>
+  <div class="mch-modal-card">
+    <h3>购买广告位</h3>
+    <p class="mch-lead" id="am-slot-name"></p>
+    <div class="mch-form">
+      <label class="mch-field"><span>套餐</span>
+        <select id="am-package"></select>
+      </label>
+      <label class="mch-field"><span>广告标题 *</span><input id="am-title" type="text" maxlength="20" placeholder="如：老李酸汤鱼" /></label>
+      <label class="mch-field"><span>广告副标题</span><input id="am-subtitle" type="text" maxlength="30" placeholder="如：中山路88号 · 现杀现烤" /></label>
+      <label class="mch-field"><span>电话</span><input id="am-phone" type="text" maxlength="20" /></label>
+      <label class="mch-field"><span>背景色</span><input id="am-color" type="color" value="#c4543a" /></label>
+    </div>
+    <p class="mch-err" id="am-err" hidden></p>
+    <div class="mch-modal-actions">
+      <button class="mch-btn" id="am-cancel">取消</button>
+      <button class="mch-btn primary" id="am-buy">确认购买</button>
+    </div>
+  </div>
+</div>
+
+<!-- 登录弹窗 -->
+<div class="mch-modal" id="login-modal" hidden>
+  <div class="mch-modal-card">
+    <h3>商家登录</h3>
+    <div class="mch-form">
+      <label class="mch-field"><span>用户名</span><input id="lg-user" type="text" autocomplete="username" /></label>
+      <label class="mch-field"><span>密码</span><input id="lg-pass" type="password" autocomplete="current-password" /></label>
+    </div>
+    <p class="mch-err" id="lg-err" hidden></p>
+    <div class="mch-modal-actions">
+      <button class="mch-btn" id="lg-reg">注册新账号</button>
+      <button class="mch-btn primary" id="lg-submit">登录</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="merchant.js"></script>
+</body>
+</html>
