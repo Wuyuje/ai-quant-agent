@@ -93,6 +93,30 @@ function initAssets() {
   M.bag = [0x3a2a20, 0x2a2a2a, 0x8a6a4a, 0x5a4a5a].map((c) =>
     new THREE.MeshStandardMaterial({ color: c, roughness: 0.86 }));
 
+  // ── 真人头像纹理（30 张，Unsplash 免费商用）──
+  M.faceTextures = { female: [], male: [] };
+  M.faceReady = 0;
+  M.faceTotal = 30;
+  // 圆形头像 PNG：用 new Image() 同步创建纹理（图片异步加载但纹理对象立即有效）
+  const mkTex = (url, bucket) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const t = new THREE.Texture(img);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.minFilter = THREE.LinearFilter;
+    t.generateMipmaps = false;
+    img.onload = () => { t.needsUpdate = true; M.faceReady++; };
+    img.onerror = () => { M.faceReady++; };
+    img.src = url;
+    bucket.push(t);
+  };
+  for (let i = 1; i <= 15; i++) mkTex('faces/circle/female_' + i + '.png', M.faceTextures.female);
+  for (let i = 1; i <= 15; i++) mkTex('faces/circle/male_' + i + '.png', M.faceTextures.male);
+
+  // 头像平面（面向相机的贴片）
+  G.facePlane = new THREE.PlaneGeometry(0.235, 0.235);
+  G.faceCircle = new THREE.CircleGeometry(0.1175, 24);
+
   // ── 几何 ──
   // 头（稍微拉长，更接近真人头型）
   // 头部放大 15%，让五官在游戏中可辨识
@@ -601,12 +625,36 @@ export function createHuman(opts = {}) {
 
   const head = buildHead({ gender, age, skinMat });
   head.castShadow = true;
+  head.visible = false;      // 有真人头像，3D 头骨隐藏
   headGroup.add(head);
 
-  // 头发
+  // ── 真人头像贴片（重点：真实人脸）──
+  const faceTexList = gender === 'f' ? M.faceTextures.female : M.faceTextures.male;
+  let faceSprite = null;
+  if (faceTexList.length) {
+    const tex = pick(faceTexList);
+    const faceMat = new THREE.SpriteMaterial({
+      map: tex,
+      transparent: true,
+      depthTest: false,     // 头像总是可见（不受遮挡）
+      depthWrite: false,
+      alphaTest: 0.05,
+    });
+    faceSprite = new THREE.Sprite(faceMat);
+    // 头像尺寸：真实头身比，头高约 0.22m
+    const fs = 0.215;
+    faceSprite.scale.set(fs, fs, 1);
+    // 位置：作为完整头部，略高于脖子
+    faceSprite.position.set(0, 0.005, 0);
+    faceSprite.renderOrder = 10;
+    faceSprite.userData.isFace = true;
+    headGroup.add(faceSprite);
+  }
+
+  // 头发：有真人头像时不需要（头像里已含头发）
   const hair = buildHair({ gender, age, hairMat });
   headGroup.add(hair);
-  let hairVisible = true;
+  let hairVisible = false;
 
   // ── 配饰 ──
   // 帽子
@@ -714,6 +762,7 @@ export function createHuman(opts = {}) {
     elbowL: arms[0].elbow, elbowR: arms[1].elbow,
     heightScale, role, gender, age, wearSkirt,
     phase: Math.random() * Math.PI * 2,
+    faceSprite,
     style: {
       hair: hairVisible,
       hasGlasses: headGroup.children.some((c) => c.type === 'Group' && c !== head),
